@@ -25,7 +25,7 @@ pnpm run docker:base
 
 如果是用 `docker` 启动的环境那么将会自动初始化数据库表和数据。
 
-如果不是或初始化有问题你可以手动执行 [sql/vivy-nest-admin.sql](https://github.com/haiweilian/vivy-nest-admin/blob/main/sql/vivy-nest-admin.sql) 用于数据库初始化。
+如果不是或初始化有问题你可以手动执行 [sql/mysql/vivy-nest-admin.sql](https://github.com/haiweilian/vivy-nest-admin/blob/main/sql/mysql/vivy-nest-admin.sql) 用于数据库初始化。
 
 ## 运行项目
 

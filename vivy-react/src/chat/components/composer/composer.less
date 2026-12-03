@@ -1,0 +1,133 @@
+/* 输入框 */
+.chat-sender.ant-sender {
+  padding: 8px;
+  background: var(--chat-bg);
+  border-color: var(--chat-input-border);
+  border-radius: 21px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
+}
+
+.chat-sender.ant-sender:focus-within {
+  border-color: var(--chat-muted);
+  box-shadow: 0 0 0 2px rgb(0 0 0 / 4%);
+}
+
+.chat-sender .ant-sender-content {
+  padding: 0;
+}
+
+.chat-sender .ant-sender-input {
+  min-height: 72px;
+  padding: 8px 10px 12px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.chat-sender .ant-sender-footer {
+  padding: 0;
+  border: 0;
+}
+
+/* 工具栏：左侧选择器 + 右侧发送/停止 */
+.chat-controls {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 4px;
+}
+
+.chat-controls .ant-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+}
+
+.chat-controls-options {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.chat-send.ant-btn {
+  color: var(--chat-bg);
+  background: var(--chat-text);
+  border: 0;
+  box-shadow: none;
+}
+
+.chat-send.ant-btn:not(:disabled):hover {
+  color: var(--chat-bg);
+  background: var(--chat-text);
+  opacity: 0.8;
+}
+
+.chat-send.ant-btn:disabled {
+  color: var(--chat-muted);
+  background: var(--chat-soft);
+}
+
+.chat-stop.ant-btn {
+  color: var(--chat-text);
+  background: var(--chat-soft);
+  border: 1px solid var(--chat-input-border);
+}
+
+.chat-stop.ant-btn:not(:disabled):hover {
+  color: var(--chat-text);
+  background: var(--chat-soft);
+  border-color: var(--chat-muted);
+}
+
+.chat-stop-square {
+  width: 11px;
+  height: 11px;
+  background: currentcolor;
+  border-radius: 2px;
+}
+
+/* 模型选择 */
+.chat-model-trigger.ant-btn {
+  color: var(--chat-muted);
+}
+
+.chat-model-popup .ant-dropdown-menu {
+  min-width: 240px;
+  padding: 5px;
+  border-radius: 12px;
+}
+
+.chat-model-popup .ant-dropdown-menu-item {
+  padding: 0;
+}
+
+.chat-model-option.ant-btn {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  height: auto;
+  padding: 8px;
+  font-size: 12px;
+  text-align: left;
+  border-radius: 7px;
+}
+
+.chat-model-check {
+  display: inline-flex;
+  width: 12px;
+  font-size: 12px;
+}
+
+.chat-model-option strong {
+  display: block;
+  font-weight: 500;
+}
+
+.chat-model-option small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  opacity: 0.55;
+}

@@ -1,0 +1,175 @@
+/* ---------- 通用：过程摘要行 ---------- */
+.chat-trace,
+.chat-trace-line {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 22px;
+  color: var(--chat-muted);
+}
+
+.chat-trace > summary,
+.chat-trace-line {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 22px;
+  list-style: none;
+}
+
+.chat-trace > summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.chat-trace > summary::-webkit-details-marker {
+  display: none;
+}
+
+.chat-trace > summary:hover {
+  color: var(--chat-text);
+}
+
+.chat-trace-chevron {
+  flex-shrink: 0;
+  width: 10px;
+  font-size: 9px;
+  transition: transform 0.15s;
+}
+
+.chat-trace[open] > summary .chat-trace-chevron {
+  transform: rotate(90deg);
+}
+
+.chat-trace-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+
+.chat-trace-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-trace-meta {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.chat-trace-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+}
+
+.chat-trace[data-status='failed'] > summary {
+  color: #c24140;
+}
+
+.chat-trace-body {
+  margin: 8px 0 4px 17px;
+}
+
+/* ---------- 思考 ---------- */
+.chat-reasoning {
+  max-height: 240px;
+  padding-left: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 13px;
+  line-height: 23px;
+  color: var(--chat-muted);
+  scrollbar-width: thin;
+  border-left: 2px solid var(--chat-border);
+}
+
+/* ---------- 工具 ---------- */
+.chat-tool-output,
+.chat-tool-data pre {
+  max-height: 300px;
+  padding: 10px;
+  margin: 8px 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--chat-soft);
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+}
+
+.chat-tool-data > summary {
+  cursor: pointer;
+}
+
+.chat-file-preview > summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+.chat-file-preview .chat-markdown {
+  max-height: 300px;
+  padding: 10px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 13px;
+  scrollbar-width: thin;
+  background: var(--chat-bg);
+  border: 1px solid var(--chat-border);
+  border-radius: 8px;
+}
+
+/* ---------- 规划 ---------- */
+.chat-plan-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  margin: 10px 0 4px 17px;
+  list-style: none;
+}
+
+.chat-plan-items li {
+  display: flex;
+  gap: 8px;
+  align-items: start;
+}
+
+.chat-plan-items li > :first-child {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
+.chat-plan-dot {
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+}
+
+.chat-plan-items li[data-completed='true'] {
+  opacity: 0.75;
+}
+
+/* ---------- 焦点与动效 ---------- */
+.chat-trace > summary:focus-visible,
+.chat-tool-data > summary:focus-visible,
+.chat-file-preview > summary:focus-visible {
+  outline: 2px solid var(--chat-link);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-trace-chevron {
+    transition: none;
+  }
+}

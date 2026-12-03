@@ -1,0 +1,107 @@
+.chat-session {
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chat-message-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.chat-messages.ant-bubble-list {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+}
+
+.chat-messages .chat-scroll {
+  height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.chat-messages.ant-bubble-list .ant-bubble-list-scroll-content {
+  flex-shrink: 0;
+  gap: 20px;
+  padding: 16px;
+}
+
+.chat-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 16px;
+  overflow: auto;
+}
+
+.chat-user {
+  max-width: 90%;
+  margin-left: auto;
+}
+
+.chat-user .ant-bubble-content {
+  background: var(--chat-soft);
+}
+
+.chat-assistant {
+  width: 100%;
+}
+
+.chat-assistant .ant-bubble-body {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.chat-assistant .ant-bubble-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.chat-assistant .ant-bubble-footer .ant-btn {
+  height: 24px;
+  padding: 0 5px;
+  font-size: 12px;
+  color: var(--chat-muted);
+}
+
+.chat-input {
+  flex-shrink: 0;
+  padding: 0 12px 12px;
+}
+
+.chat-input .ant-alert {
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 12px;
+  border-radius: 10px;
+}
+
+.chat-input-hint {
+  padding: 6px 8px 0;
+  font-size: 11px;
+  color: var(--chat-muted);
+}
+
+.chat-history-loading {
+  padding: 12px 0;
+}
+
+.chat-latest.ant-btn {
+  position: absolute;
+  right: 18px;
+  bottom: 12px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-color: var(--chat-border);
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 8%);
+}

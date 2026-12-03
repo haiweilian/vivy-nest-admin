@@ -86,7 +86,8 @@ BEGIN;
 INSERT INTO `sys_menu` VALUES (1, 0, '系统管理', 'M', 1, '0', 'system',                                        NULL, NULL, NULL, 'ant-design:setting-outlined', '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (2, 0, '系统监控', 'M', 2, '0', 'monitor',                                       NULL, NULL, NULL, 'ant-design:fund-outlined',    '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (3, 0, '系统工具', 'M', 3, '0', 'tool',                                          NULL, NULL, NULL, 'ant-design:tool-outlined',    '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (9, 0, '项目源码', 'M', 4, '0', 'https://github.com/haiweilian/vivy-nest-admin', NULL, NULL, NULL, 'ant-design:link-outlined',    '1', '1', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (4, 0, 'AI 管理', 'M', 4, '1', 'ai',                                          NULL, NULL, NULL, 'ant-design:robot-outlined', '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (9, 0, '项目源码', 'M', 9, '0', 'https://github.com/haiweilian/vivy-nest-admin', NULL, NULL, NULL, 'ant-design:link-outlined',    '1', '1', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 二级菜单
 INSERT INTO `sys_menu` VALUES (100, 1, '用户管理', 'C', 1, '0', 'user',        'system/user/index',         NULL, 'system:user:list',      NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
@@ -107,6 +108,7 @@ INSERT INTO `sys_menu` VALUES (114, 2, '缓存列表', 'C', 6, '0', 'cache',    
 INSERT INTO `sys_menu` VALUES (115, 3, '代码生成', 'C', 1, '0', 'gen',         'tool/gen/index',            NULL, 'tool:gen:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (116, 3, '文件上传', 'C', 2, '0', 'file',        'tool/file/index',           NULL, 'tool:file:list',        NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (117, 3, '系统接口', 'C', 3, '0', 'swagger',     'tool/swagger/index',        NULL, 'tool:swagger:list',     NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (118, 4, '模型管理', 'C', 2, '1', 'model',       'ai/model/index',            NULL, 'ai:model:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 用户管理按钮
 INSERT INTO `sys_menu` VALUES (1000, 100, '用户查询', 'F', 1, '0', NULL, NULL, NULL, 'system:user:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
@@ -179,6 +181,14 @@ INSERT INTO `sys_menu` VALUES (1043, 112, '任务删除', 'F', 4, '0', NULL, NUL
 -- 缓存列表按钮
 INSERT INTO `sys_menu` VALUES (1044, 114, '缓存查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:cache:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (1045, 114, '缓存删除', 'F', 2, '0', NULL, NULL, NULL, 'monitor:cache:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+
+-- AI应用管理按钮
+INSERT INTO `sys_menu` VALUES (1046, 4,    '智能体',  'F', 1, '1', NULL, NULL, NULL, 'ai:chat:use',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1047, 118,  '模型查询', 'F', 1, '1', NULL, NULL, NULL, 'ai:model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1048, 118,  '模型新增', 'F', 2, '1', NULL, NULL, NULL, 'ai:model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1049, 118,  '模型修改', 'F', 3, '1', NULL, NULL, NULL, 'ai:model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1050, 118,  '模型删除', 'F', 4, '1', NULL, NULL, NULL, 'ai:model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1051, 118,  '模型测试', 'F', 5, '1', NULL, NULL, NULL, 'ai:model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 COMMIT;
 
 -- ----------------------------

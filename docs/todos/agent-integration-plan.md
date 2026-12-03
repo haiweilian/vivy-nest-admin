@@ -1,223 +1,140 @@
 # 企业级 Agent 集成计划与现状
 
-记录日期：2026-11-25。初次调研的 Vivy 源码基于提交 `9290ce0`；参考项目 aicreation 基于提交 `c1c25c1`。本轮实现记录包含工作区新增的模型模块。
+记录日期：2026-11-25；最近更新：2026-12-02。独立 `vivy-ai` 服务迁移基线为 `9e037fc`（`feat: postgres`），迁移已提交。参考项目 aicreation 基于 `c1c25c1`。
 
-最近更新：2026-11-26，模型管理保留基础连接配置，DTO 进一步对齐已有模块的简单写法。
+当前实现以独立 AI 服务与已确认的聊天方案为准：**AI 业务在独立 NestJS 应用 `vivy-ai` 中使用 PostgreSQL，checkpoint 也使用现有 PostgreSQL 的官方 PostgresSaver；系统用户、角色、菜单与权限继续由 `vivy-system` 的 MySQL 管理。**
 
-本文记录本次讨论形成的方向、源码现状、参考实现和后续待办，供继续开发时恢复上下文。第一步模型管理与连接测试已完成代码实现；Agent 聊天、RAG、业务 Skills 和 MCP 仍处于规划阶段，选型与参考项目已有能力分别说明。
+本期目标是按参考项目迁移完整聊天功能、UI 和运行处理方式，结合当前 NestJS、TypeORM、Umi 与 Ant Design X 实现。模型管理及独立服务迁移已有代码；完整聊天已实现并完成隔离验收，RAG、业务 Skills 和 MCP 仍为后续阶段。下文明确区分现有能力、已确定方案和待开发功能。
 
-## 目标与讨论结果
+总体目标是让企业用户通过自然语言查询项目业务数据、统计分析并生成报告，结合内部知识库 RAG 提供可核验的引用，通过业务 Skills 复用领域规则与任务流程，并通过 MCP 提供或组合受控业务能力。完整聊天是这些能力的运行入口，后续按下文阶段逐步接入。
 
-希望在当前后台系统中集成企业级 Agent，同时通过实际功能学习主流 Agent 的实现方式：
+## 2026-11-28：完整聊天实现记录
 
-1. 查询当前项目的业务数据，完成统计、分析和报告。
-2. 接入内部知识库 RAG，回答时提供可核验的来源。
-3. 支持业务 Skills，复用任务流程、领域规则和报告模板。
-4. 将本项目业务能力提供为 MCP，并允许内部 Agent 接入外部 MCP。
-5. 逐步学习工具调用、上下文管理、任务规划、子 Agent、审批、记忆、执行恢复和效果评估。
+本轮仅实现 chat，现有 model 后端、API、页面和表单没有改动。聊天通过现有 `ModelService` 读取连接信息，在 `chat/runtime/model.ts` 内自行创建本轮模型实例。
 
-讨论方向收敛为：**NestJS + 官方 Nest MCP 模块 + DeepAgents SDK + LangChain/LangGraph 底座 + Ant Design X**。业务数据继续使用 MySQL，复用 Redis、Bull、文件服务、权限和数据范围；向量库与 checkpoint 的具体部署方案通过 PoC 确定。
+- 后端已接入 `ChatModule`、会话/消息/Run 三表、个人资源授权、启用模型目录、SSE 与稳定 parts 协议。
+- 已实现请求去重、会话互斥、停止、保留旧尝试的重试、部分保存、超时回收、成功 checkpoint 指针及迟到写入保护。
+- 官方 PostgresSaver 使用 `ai_chat_checkpoint` schema，管理独立连接池；正常关闭先收尾在途运行，再关闭应用连接资源。
+- 前端采用 Ant Design X、X SDK Provider 与 X Markdown，已实现历史、搜索、行内重命名、删除确认、选模、草稿隔离、滚动、正文复制、全局浮窗/收起及断流同步。
+- 新增 `sql/postgres/zz-ai-chat.sql` 和 `sql/mysql/zz-ai-menu.sql`。本地已执行聊天增量和菜单，菜单重复执行不产生重复项，未重建模型表或改动普通角色授权。
+- 新增依赖均在实际消费的 workspace：AI 使用 DeepAgents、LangChain/LangGraph、PostgresSaver 和 Zod；前端使用三个 Ant Design X 包和 Zod。新增服务、运行目录和四种 Run 状态用于已确认的流式执行与恢复职责。
 
-| 项目                                          | 当前状态                                                                        |
-| --------------------------------------------- | ------------------------------------------------------------------------------- |
-| 项目已有能力与权限链路                        | 已完成源码阅读                                                                  |
-| Nest 官方 MCP 模块、LangChain/DeepAgents 关系 | 已完成官方资料与 npm 元数据核对                                                 |
-| Ant Design X 聊天页                           | 用户提出采用 Ant Design 体系；已核对组件、SDK 和依赖范围，尚未接入              |
-| aicreation 的 canvas-agent                    | 已阅读文档、核心运行代码、数据结构、流协议、会话状态及相关测试定义              |
-| aicreation 的 Agent 模型配置                  | 已阅读模型表、管理 CRUD/表单、脱敏目录、Provider 工厂与会话选模，已整理迁移方案 |
-| 本项目 Agent、RAG、业务 Skills、MCP           | 尚未实现                                                                        |
-| 模型管理、模型目录与连接测试                  | 已实现基础连接配置、管理页面、权限与三种适配器的连接测试                        |
-| AI 初始化与依赖安装                           | 已锁定模型 SDK；AI 菜单写入初始化 SQL，增量脚本见 `sql/upgrade/`                |
-| 模型基础验证                                  | 精简后单元测试 11 项、隔离 MySQL HTTP 测试 10 项通过；前后端构建与类型检查通过  |
-| 真实模型效果、检索效果与完整 Agent 运行       | 尚未验证；已有业务数据库需手动执行 `sql/upgrade/ai-model-menu.sql`              |
+本轮验证：AI 应用单元测试 **22/22**，隔离 PG 与 Redis db 15 的 AI HTTP/集成测试 **34/34**；其中聊天集成 15 项覆盖真实 SDK 多轮、工作文件、禁止委派、旧历史兼容、权限/属主、去重、停止/重试、软删除、应用关闭与重启、遗留回收。前后端构建、前端/测试类型检查、受影响文件 lint 已通过。
 
-本次对参考项目进行源码阅读，没有运行其测试或真实模型。本文中的“参考实现已有”表示代码已存在，不代表本次完成了运行验证。
+浏览器使用隔离 PG、模拟模型与登录夹具，完成多轮、工具/规划、选模、停止/重试、草稿隔离、重命名、浮窗/收起、刷新历史和正文复制。真实模型供应商、生产 Nginx、后台 Worker、RAG、业务 Skills、MCP 与日志上报尚未验收或实现。使用与初始化步骤见 [AI聊天](../back/business/ai-chat.md)。下文保留整体架构与后续实施基线，涉及待开发项以本节实际记录为准。
 
-模型验证使用本地模拟的 OpenAI/DeepSeek/Anthropic 服务与隔离 MySQL，真实 LangChain SDK 参与请求；身份由测试夹具提供，使用项目真实权限守卫。未运行参考项目测试，未调用真实模型账号，也未修改已有业务数据库。使用与部署步骤见 [AI模型管理](../back/business/ai-model.md)。
+### 2026-11-29：全局浮窗入口
 
-## 第一步实现记录
+用户要求沿用参考项目的右下角按钮与浮窗。聊天组件已迁移至 `vivy-react/src/chat/`，由登录布局挂载并按用户隔离；旧 pages 页面删除。保留参考的大圆角、细边框、紧凑历史、浅色用户气泡与圆角输入区，不提供停靠或定位模式切换。收起和后台页面切换不卸载会话，草稿、模型选择与流式回复保留；退出登录时清理连接。聊天菜单调整为 `ai:chat:use` 功能权限，保留原 ID 及角色关联。
 
-用户批准先实现模型管理与连接测试，并要求 AI 使用独立根菜单、`ai_` 表名和独立初始化 SQL。本轮完成以下内容：
+### 全局聊天后续完善
 
-- 后端新增 `src/modules/ai/model/`，实体为 `AiModel`，表名为 `ai_model`；接入现有 TypeORM、AjaxResult、DTO 校验、操作日志和权限守卫。
-- 前端新增 `src/pages/ai/model/` 与 `src/apis/ai/model/`，复用 ProTable、DrawerForm、字典和权限按钮，提供查询、新增、编辑、复制、启停、删除和测试。
-- 接口密钥明文保存到 `secret_key`；列表/详情仅显示 `hasCredential`。编辑省略密钥表示保留，复制要求重新输入。
-- 模型表仅保存适配器、来源、显示名称、调用标识、接口地址、接口密钥、状态和审计字段。
-- 连接测试支持 OpenAI 兼容、DeepSeek、Anthropic，验证文本流或一次测试工具调用；测试调用方自行设置 30 秒超时、256 Token 输出上限、温度 0、无重试，缺失用量返回未知。
-- 部分更新直接使用 Repository，只写入提交的字段。服务端调用方通过 `ModelService.find()` 读取连接信息，自行创建模型实例、设置调用参数。停用模型不进入可选目录，但允许连接测试。当前没有 Run 表或会话选模。
-- 菜单写入 `sql/vivy-nest-admin.sql`（“AI管理 → 模型管理”加 6 个权限按钮，新安装即包含）；已有库用 `sql/upgrade/ai-model-menu.sql` 补数据，脚本不写死 `menu_id`、可重复执行。`ai_model` 表由实体 `synchronize` 创建。
+前端代码按用户要求放入 `vivy-react/src/chat/`。`hooks/useConversations` 使用 X SDK 的 `useXConversations` 统一保存会话元数据、当前选择、访问标记与运行摘要；搜索结果仅保存 ID，消息仍由每段会话的 `useXChat` 管理。当前空会话未发送消息前禁止重复新建，头部和历史列表共用条件与同步请求锁。组件使用 `Chat`、`components/Message/Message` 等名称；组件样式分别维护，入口 `index.less` 仅保留全局浮窗与通用样式。正文、Markdown 与连续执行过程分别组织；长任务的思考、规划和文件调用可整体展开，文件内容单独预览，正文使用统一字号、列表、表格横向滚动及带复制的代码高亮。
 
-精简后的验证：单元测试 11 项、隔离 MySQL HTTP 测试 10 项通过，公共包与前后端构建、前端及测试类型检查、ESLint 均通过。独立 MySQL 验证了精简表结构；临时库中执行初始化脚本得到 8 条 AI 菜单，增量脚本重复执行不产生重复数据。尚未完成真实供应商调用、浏览器交互与现有环境部署验证。
+### 后续调整：关闭子 agent
 
-主要验证命令：
+用户要求不启用子 agent。聊天运行层改用 LangChain `createAgent` 显式组装单一 Agent，继续复用 DeepAgents 的文件、摘要、工具消息修复和内容适配中间件；不再使用自动加入委派能力的 `createDeepAgent`。已删除 `subagent` 消息类型、委派事件转换、嵌套过程展示及对应功能测试，新增模型工具目录不含委派工具的验证。旧历史中的不受支持内容段在 API 读取时过滤，保留正文与正常工具记录。model 模块保持原样，后续阶段也不默认开启子 agent。
 
-- `pnpm build:common`
-- `pnpm --filter vivy-system build`
-- `pnpm --filter vivy-react build`
-- `pnpm --filter vivy-react exec tsc --noEmit`
-- `pnpm exec tsc --project tsconfig.spec.json`
-- `pnpm exec vitest run vivy-modules/vivy-system/src/modules/ai/model/dto/model.dto.spec.ts vivy-modules/vivy-system/src/modules/ai/model/model-connection.service.spec.ts`
-- 配置独立测试库的 `AI_TEST_MYSQL_URL` 后，`pnpm exec vitest run --config vitest.config.e2e.ts vivy-modules/vivy-system/test/model.e2e-spec.ts`。
-- `pnpm --filter docs build`，以及受影响代码/文档的 ESLint、Prettier 检查。锁文件沿用 pnpm 生成格式。
+## 当前架构与完成状态
 
-下一步接入 Ant Design X、DeepAgents、会话和 Run：通过 `ModelService.find()` 读取连接信息，在 Agent 模块组装 SDK 实例及运行参数，再增加会话选模、业务工具授权及流协议。
+### 服务与数据分工
 
-### 2026-11-26：对齐现有代码约定
+| 层次       | 当前实现或已确定方案                                    | 职责                                                                                 |
+| ---------- | ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 系统后端   | `vivy-modules/vivy-system`，9200，MySQL                 | 登录、用户、角色、菜单、权限、业务查询、文件与系统日志                               |
+| AI 后端    | `vivy-modules/vivy-ai`，9201，PostgreSQL                | 模型管理；后续聊天、Run、知识库元数据、业务 Skills、MCP                              |
+| 框架状态   | 官方 `@langchain/langgraph-checkpoint-postgres`，待接入 | 在现有 `vivy_ai` 库的独立 schema 保存 checkpoint、pending writes、规划和虚拟工作文件 |
+| 登录态     | 两个应用共用 JWT 配置及同一 Redis db 0                  | AI 消费系统签发的登录态和角色/权限快照，不创建第二套账户体系                         |
+| 前端与网关 | React/Umi；`/api/ai/*` 转发到 9201                      | 保持现有模型 API 路径和权限码；普通系统 API 继续转发到 9200                          |
+| SQL        | `sql/mysql/` 与 `sql/postgres/`                         | 按数据库方言分别初始化；AI 业务表使用 `ai_` 前缀                                     |
+| 检索       | Qdrant 仍为后续候选，未接入                             | 文档向量索引、权限过滤与检索；现有 PG 使用基础镜像                                   |
 
-用户指出初版将校验单独写在 DTO，缺少 Entity 复用和业务注释。本次按岗位模块的现有模式整理：
+前端请求 `/api/ai/models`，网关只移除 `/api` 后转为 AI 服务的 `/ai/models`。聊天继续使用同一分流规则，应用内路径拟为 `/ai/chat/*`。
 
-- 普通持久化字段的校验放在 `AiModel`，包含接口密钥。
-- 新增 DTO 用 `OmitType` 排除 ID，更新 DTO 使用默认 `PartialType` 支持部分提交；查询项和测试模式在 DTO 定义。ID 和审计字段由全局白名单及服务端写入逻辑控制。
-- Entity 保留数据库列注释并沿用现有多行列配置，补齐 DTO、Controller、Service 及模块的业务注释；注入成员使用具体业务名称。
-- 校验仍由全局 `ValidationPipe` 在 DTO 上执行，实体中的规则经 mapped types 继承；更新省略密钥或传 `null` 表示保留，空字符串仍拒绝。
+### 已落地的迁移
 
-历史验证：精简前模型单元测试 16 项、隔离 MySQL HTTP 测试 10 项通过，AI SQL 重复导入保留模型与 8 个菜单，前后端构建与类型检查通过。这些结果对应旧结构；已移除功能的测试随本次精简删除，当前结构重新验证。
+- 新增独立 `vivy-ai` 应用、启动配置、健康检查、PG 连接、Swagger 和共享登录态接入。
+- 模型模块、实体、API 和测试从系统应用迁入 `vivy-ai/src/modules/model/`；系统应用已移除 AI 模块及模型 SDK 依赖。
+- `ai_model` 使用 PostgreSQL；交接记录模型数据已迁移 1 条并完成一致性核验，一次性迁移脚本已删除。
+- 新增 `BaseTimePostgresEntity` 和 `BaseBusinessPostgresEntity`，时间列使用 `timestamp`；两份基类相互独立。
+- 模型搜索使用 `ILIKE`，状态列使用 `varchar(1)`，密钥保持 `select: false` 和明确的管理响应字段。
+- 前端开发代理和 Nginx 已添加 AI 分流；模型页面/API/权限码保持原样。
+- 基础 PostgreSQL 容器、进程配置和分方言 SQL 目录已落地；`pg` 驱动保留在根依赖，与 TypeORM 驱动解析位置一致。
 
-已同步更新 `AGENTS.md` 及 `vivy-fullstack-crud` 的入口、后端参考和验证规范，明确 Entity 校验复用、请求专用字段、部分更新语义、业务命名与注释，供后续模块沿用。
+以上迁移代码已进入 `9e037fc`。交接记录迁移验证为单元测试 24/24、E2E 21/21、类型检查及两个后端构建通过；这些是既有验证记录，本次仅更新方案并验证文档。
 
-### 2026-11-26：精简模型管理
+### 当前缺口
 
-用户明确指出“这个地方只是配置下模型”，本轮以此为最终约定：
+| 项目                | 实际状态与后续处理                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 模型管理            | CRUD、搜索/分页、启停和三类 Provider 连接测试已有；聊天目录已实现；复制不在本轮范围                           |
+| 前端验证            | API 和代理路径已核对，真实浏览器的登录/模型管理流程尚未验收                                                   |
+| 聊天与 checkpoint   | ChatModule、三表、运行调用和 PostgresSaver 已实现；生产环境需按发布步骤初始化                                 |
+| AI 操作日志         | 模型 `@Log` 只有元数据；AI 应用未注册操作日志拦截器，当前 `RpcLogService.add()` 只打印日志                    |
+| 校验异常日志        | 公共 `ServiceExceptionFilter` 仍记录 `request.body`，可能含模型密钥；按用户要求保留为单独待办                 |
+| 菜单与 SQL          | 初始化 SQL 已补 AI 助手与 AI 模型菜单及权限码，默认停用，需在菜单管理启用并授权；新增聊天业务表需 PG 增量 DDL |
+| RAG/业务 Skills/MCP | 仍按后续阶段推进，不能将参考项目或 SDK 的默认能力写成本项目已完成能力                                         |
 
-1. 删除加密解密及部署主密钥配置，接口密钥直接保存为 `secret_key`。
-2. 删除模型表、DTO、前端表单中的运行参数。实际运行由调用方设计，连接测试的固定参数也由测试服务设置。
-3. 删除 `configVersion`、版本递增、冻结执行配置及通用模型工厂。
+### 必须沿用的约束
 
-已有 Entity 校验、业务注释、CRUD、AI 根菜单、权限、密钥保留/替换和连接测试继续使用。初始化 SQL 已同步到精简结构；若此前导入过旧版 AI 表，需要调整表结构并重新填写密钥，重复导入不会转换旧表。此前关于模型模块负责加密、运行参数或版本管理的方案已取消。
+1. 使用基础 PostgreSQL，镜像为 `postgres:17`；不引入 pgvector。
+2. PostgreSQL SQL 目录固定为 `sql/postgres`，系统 SQL 在 `sql/mysql`。
+3. 不修改 `vivy-common/vivy-common-core`，不修改系统应用的 `src/config/config*.yaml`；AI 配置与现有系统 JWT/Redis 登录态保持一致。
+4. PG 只存 AI 数据；不在 AI 库重建 `sys_user`、`sys_role`、`sys_menu`，也不建立跨库用户外键。
+5. 已完成的模型迁移不重复执行，不重新添加一次性迁移脚本，不回退现有迁移代码、数据或暂存状态。
+6. 模型配置继续只保存连接信息。密钥加解密、运行参数、`configVersion` 和通用模型工厂已取消，聊天调用方自行设置参数。
+7. 聊天代码集中在独立 AI 应用的 `src/modules/chat/`，前端使用 `src/chat/` 与 `src/apis/ai/chat/`，由登录布局挂载。
+8. 用户补充要求保持写好的 model 原样；本轮仅实现 chat 及其必要依赖、菜单、SQL、前端与文档接入。
 
-### 2026-11-26：进一步简化 DTO
+## 完整聊天功能与 UI
 
-用户要求优先参考已有写法，除非原写法存在严重问题。本轮对齐岗位、通知公告等模块：
+### 本期功能清单
 
-- 新增使用 `OmitType(AiModel, ['id'])`，实体负责持久化字段校验，状态沿用 `@IsOptional()`。
-- 更新保留默认 `PartialType(CreateModelDto)`，支持编辑时省略密钥及已有部分提交；去掉所有 `skipNullProperties` 选项。
-- 查询直接继承 `PaginateDto`，搜索、适配器和状态使用 `@Allow()`；去掉组合继承、专用转换/空值辅助函数及模型独有的分页上限。
-- 可选字段采用默认校验语义；更新中的 `null` 按未提供处理，新增密钥仍必填，空字符串密钥仍拒绝。
-- 同步 `AGENTS.md` 与 CRUD 技能，避免后续模块默认引入额外的 DTO 复杂度。
+| 功能             | 具体功能点                                                        | 验收重点                                                      |
+| ---------------- | ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| 入口与授权       | 登录后进入 AI 聊天菜单，沿用动态路由、Access 和后端权限           | 允许和拒绝路径均有效，历史和 Run 只属于当前用户               |
+| 模型目录         | 仅展示启用且受支持模型；发送时再次核验状态                        | 密钥/服务地址留在后端；无模型提示和失效回退                   |
+| 模型复制（后续） | 预填非敏感配置，重新输入密钥，复用新增 API                        | 不新增无必要的复制后端接口，不回显原密钥                      |
+| 会话管理         | 新建、列表、搜索、切换、行内重命名、确认删除、读取历史            | 草稿/选模独立；运行会话先停止再软删除                         |
+| 输入与草稿       | Markdown 输入、Enter 发送、Shift+Enter 换行、中文输入法、提交状态 | 未提交草稿按会话保留；创建/连接阶段正确锁定操作               |
+| 多轮对话         | 一个内置 DeepAgent，中文流式回复和上下文继续                      | 后端真实调用模型，跨 Provider 历史按请求副本适配              |
+| 消息与过程       | 有序 `text/reasoning/tool/todos` parts                            | 实时、最终快照和历史顺序一致，只展示公开 reasoning            |
+| 框架能力         | 任务规划、会话虚拟工作文件与工具结果展示                          | 工作文件在 checkpoint 中保留，工具结果与正文分别展示          |
+| 停止与重试       | 服务端取消、部分回复保留；最近失败/取消回复重试                   | 新 Run 和助手消息，复用原用户消息，保留旧尝试                 |
+| 持久化与恢复     | PG 会话/消息/Run 和独立 checkpoint schema                         | 重启后恢复已提交历史、工作文件和成功上下文，遗留 Run 正确收尾 |
+| 运行一致性       | 请求幂等、会话行锁、运行互斥、部分保存、超时、迟到事件隔离        | 重复请求不重复执行，停止/失败不推进成功起点                   |
+| 页面体验         | 欢迎/加载/错误/等待状态、复制正文、滚动、回到最新、窄屏与主题     | 登录到真实多轮对话的完整浏览器流程可用                        |
 
-本轮 DTO 简化的验证结果将在检查完成后补充。
+业务数据工具、内部知识库、业务 Skills 和 MCP 是总体目标的后续阶段。本期聊天计划接入 DeepAgents 默认规划、虚拟工作文件；业务数据库查询和宿主文件操作需要各自的实际工具接入与验收。
 
-## 当前项目可复用的基础
+### 参考 UI 与交互基线
 
-| 基础       | 当前实现与参考位置                                                               | Agent 接入用途                                  |
-| ---------- | -------------------------------------------------------------------------------- | ----------------------------------------------- |
-| 后端       | NestJS 12、TypeScript NodeNext/ESM；`vivy-modules/vivy-system/src/app.module.ts` | 模块、DI、Controller、任务与业务 Service        |
-| 业务数据库 | MySQL、TypeORM；部分业务已有 MyBatis                                             | 配置、会话、消息、Run、文档元数据、受控业务查询 |
-| 登录会话   | JWT + Redis；`vivy-common/vivy-common-security`                                  | 聊天请求身份、会话有效性与授权                  |
-| 功能权限   | `@RequirePermissions`、`@RequireRoles`、AuthService                              | Agent 与 MCP 工具的操作权限                     |
-| 数据范围   | `SecurityContext`、`@DataScope`、DataScopeService                                | 部门/本人范围内的查询、统计、详情和导出         |
-| 队列       | `@nestjs/bull` + Bull 4 + Redis                                                  | 文档处理、索引构建、后续后台 Run                |
-| 文件服务   | `modules/file`，当前使用磁盘上传，已有 OSS 实现                                  | 文档上传、来源文件与报告产物                    |
-| 前端       | React 19、Umi Max、Ant Design 6、ProComponents                                   | AI 工作台、配置管理与动态菜单                   |
-| 图表       | 已有 `@ant-design/charts`                                                        | 分析结果的图表展示                              |
-| 请求与主题 | `vivy-react/src/app.tsx`、`src/components/App`                                   | 认证、错误反馈、现有主题与交互                  |
-| 验证       | Vitest、Nest TestingModule、Supertest、VitePress                                 | 工具授权、状态一致性与文档验证                  |
+本次重新对照参考的 `index.tsx`、`index.css`、`components/header.tsx`、`history.tsx`、`message.tsx`、`prompts/`、`controls/` 与 `messages/`。保留其三段式布局、紧凑控件和有序执行过程，使用 Ant Design X 与当前项目主题实现。
 
-初次调研时没有 AI 依赖。第一步已在 `vivy-system` 安装 `@langchain/core` 及 OpenAI/DeepSeek/Anthropic 适配包；DeepAgents、`langchain`、LangGraph、Nest MCP、Ant Design X 和 Qdrant 仍未接入。
+| 区域     | 参考样式与行为                                                                  | Vivy 适配                                                                               |
+| -------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| 面板骨架 | 固定头部、独立消息滚动区、固定输入区；大圆角、细边框、柔和阴影                  | 登录布局全局挂载 `chat`，沿用当前 Ant Design 主题                                       |
+| 面板模式 | 右下悬浮、右侧停靠、收起后保留运行；参考悬浮宽约 420px，高不超过 640px/容器 82% | 只保留固定右下角浮窗与收起，不提供定位模式切换；适配窄屏                                |
+| 头部历史 | 当前标题打开历史 Popover；搜索、截断标题、日期、当前项高亮                      | 头部入口打开紧凑历史列表；编辑/删除在悬停或聚焦时出现，触屏直接可操作                   |
+| 历史编辑 | 原行重命名，Enter 保存、Esc 取消；失败保留输入；删除需确认                      | 对应会话 API 和现有消息反馈；运行中的会话需先停止再删除，后端软删除                     |
+| 用户消息 | 右对齐、浅色圆角气泡、宽度受限                                                  | `Bubble` 保留方向、间距和浅色视觉                                                       |
+| 助手消息 | 左对齐、正文展开；思考、规划、工具按出现顺序穿插                                | `Bubble` 自定义 parts 渲染；正文用 X Markdown，执行过程用紧凑的折叠行                   |
+| 执行过程 | 思考摘要与耗时；工具参数/输出/结构化结果可展开；成功规划调用由任务列表展示      | 公开 reasoning 才显示详情；统一运行/成功/失败/停止状态，工具 Summary/Details 按名称注册 |
+| 输入控件 | 圆角输入框，左侧单图标模型菜单与 Tooltip，右侧发送/停止；输入高度随内容增长     | 使用 Sender 扩展区域和 Dropdown，保留 Enter/Shift+Enter、输入法与提交状态规则           |
+| 消息滚动 | 跟随底部；上翻阅读暂停跟随；按钮回到最新；切换会话回到最新                      | 保留阅读位置、流式跟随与切换规则                                                        |
+| 页面状态 | 欢迎、历史、加载、错误、等待互斥；复制只取正文                                  | 空状态和推荐问题换成后台业务文案，复制/重试/重新加载保留参考行为                        |
 
-## 技术选型与各层职责
+默认入口是登录后任意后台页面右下角的“AI助手”按钮，点击打开浮窗；不新增 pages 页面，不提供定位模式切换。参考的 shadcn、Tiptap、Zustand 具体依赖按当前 Ant Design X、Umi 与项目组件替换，功能、职责和运行语义保留。
 
-| 层次       | 讨论后的方向                                              | 职责与边界                                                   |
-| ---------- | --------------------------------------------------------- | ------------------------------------------------------------ |
-| 应用后端   | 现有 NestJS                                               | 业务模块、授权、事务、运行控制与 API                         |
-| MCP Server | `@nestjs/mcp`                                             | 用 Provider 装饰器暴露工具、资源和提示词，复用 Nest 生命周期 |
-| 业务 Agent | 自托管 `deepagents` SDK                                   | Skills、规划、虚拟工作文件、子任务与上下文管理               |
-| Agent 组件 | `langchain`、`@langchain/core` 及按需 Provider/检索适配包 | 模型、工具、Agent 循环、中间件与检索组件                     |
-| 执行底座   | `@langchain/langgraph`                                    | 状态、流式事件、checkpoint、审批中断与执行恢复               |
-| 聊天 UI    | `@ant-design/x`                                           | 气泡、输入、会话、工具进度与引用                             |
-| 前端数据流 | `@ant-design/x-sdk`                                       | 自定义 Chat Provider、会话数据、流式请求与状态               |
-| Markdown   | `@ant-design/x-markdown`                                  | 流式 Markdown；重组件和插件按需加载                          |
-| 业务存储   | 现有 MySQL                                                | 模型/Agent 配置、会话、消息、Run、知识库元数据               |
-| 向量索引   | Qdrant 优先候选                                           | 向量、文档元数据过滤；后续混合检索与 Rerank                  |
-| 异步任务   | 现有 Bull + Redis                                         | 初期文档处理，后续后台 Agent Worker                          |
-| 观测       | 现有 Logger + Run/工具调用记录，后续评估 Langfuse         | 用量、成本、耗时、错误和评估轨迹                             |
+### 前端职责与消息协议
 
-DeepAgents 基于 LangChain Agent 和 LangGraph 执行能力。业务代码可以从 `createDeepAgent()` 开始；学习基础工具循环时使用 `createAgent()`，需要明确分支、固定审批流程等精细控制时再编写自定义 LangGraph。
+全局组件入口负责初始化、操作条件和界面组装。历史、消息、输入、控制区和工具结果组件按参考职责拆分，保留 `components/Message/`、输入区和按工具名称注册 Summary/Details 的扩展方式。
 
-模型先评估支持工具调用的通义千问或 DeepSeek。聊天、Embedding、Rerank 分别配置，使用实际中文任务和文档决定具体模型；不假定某个聊天供应商同时提供所有检索模型。
-
-### 版本与兼容性快照
-
-第一步已实际锁定并通过 NodeNext/ESM 构建的版本为 `@langchain/core@1.5.1`、`@langchain/openai@1.8.5`、`@langchain/deepseek@1.1.26`、`@langchain/anthropic@1.6.6`；SDK 要求 Node.js 22 及以上，本轮使用 Node.js 24。
-
-以下为讨论时查询的其他 npm 元数据或参考源码依赖声明，尚未安装到 Vivy：
-
-- `@nestjs/mcp` 为 `0.0.4`，peer 要求 NestJS `^12.0.0`、官方 MCP Server/Client SDK `^2.4.0`。处于早期版本，需要锁版本并验证项目守卫与异常处理。
-- 官方 MCP TypeScript SDK v2 使用 `@modelcontextprotocol/server`、`@modelcontextprotocol/client` 分包；Vivy 的 MCP Server 优先由 Nest 模块承接。
-- Ant Design X 的 UI、SDK、Markdown 三个包均为 `2.10.0`；UI peer 要求 antd `^6.1.1`、React/ReactDOM `>=18`，与本项目声明的 antd `^6.7.2`、React `^19.3.1` 范围匹配。
-- 用户提供的 Ant Design X 国内站显示 `2.5.0`，与 npm 版本有差异。开发时统一锁定三个包版本，按相应版本文档确认 API。
-- aicreation 声明 `deepagents ^1.17.0`、`langchain ^1.6.7`、`@langchain/langgraph ^1.7.5`、`@langchain/langgraph-checkpoint-postgres ^1.1.4`。
-
-### checkpoint 与向量存储仍待 PoC
-
-聊天记录、知识库索引和框架 checkpoint 是不同职责，应分别设计。
-
-| 方案                                               | 已知情况                                       | 待确认内容                                                                                                    |
-| -------------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| MySQL 业务表 + Qdrant + RedisSaver                 | 前轮讨论的优先候选；可延续现有技术体系         | RedisSaver 需要 RedisJSON、RediSearch，可采用 Redis 8/Redis Stack；确认实例、持久化、备份、保留期限与淘汰策略 |
-| MySQL 业务表 + Qdrant + PostgresSaver              | 参考项目已经采用 PostgresSaver，便于复用经验   | 需要新增 PostgreSQL；确认增加一套存储的运维成本                                                               |
-| MySQL 业务表 + PostgreSQL/pgvector + PostgresSaver | 可作为合并 AI 向量与 checkpoint 存储的替代方案 | 需要重新评估检索能力、过滤方式和运维选择                                                                      |
-
-此次未确认官方 MySQL Saver，不把 MySQL 消息表当成 LangGraph checkpoint。采用不同存储时，通过 checkpoint 持久化确认、逻辑引用与幂等业务收尾保证一致性；不假定它们处于同一数据库事务。
-
-## 功能范围
-
-### 业务数据查询与分析
-
-先实现有明确业务语义的只读工具，例如用户查询、部门统计、近七天登录失败统计。工具校验参数、检查权限、调用受数据范围约束的查询；后端计算指标，模型解释结果并组织报告。
-
-统计、详情、导出都核验数据范围，结果使用结构化 artifact 提供给表格、图表或报告组件。Text-to-SQL 留作后续专题，届时单独设计只读账户、查询校验、范围条件、行数上限和超时。查询继续适配现有 TypeORM/MyBatis 模式，新增 XML 仅在具体需求明确需要时使用。
-
-### 内部知识库 RAG
-
-基本流程：上传 → 解析 → 切片 → Embedding → 索引 → 按权限检索 → 生成带引用的回答。
-
-初期支持 Markdown、TXT、PDF、DOCX，复用文件服务和 Bull 队列。记录文档版本、切片位置和索引状态，支持更新、删除后的索引同步。后续增加关键词/向量混合检索、Rerank、OCR 和检索效果评估。
-
-文档 ACL 由后端转换为检索过滤条件，并在内容进入模型前验证访问权限。SQL 的 DataScope 不会自动约束向量数据库。引用应包含文档标识、标题、页码或片段定位；来源预览与下载同样执行授权。
-
-### 业务 Skills
-
-采用 Agent Skills 的 `SKILL.md`、`references/`、`assets/` 等组织方式，通过 DeepAgents 配置按需加载：先提供名称与描述，命中任务后读取指令，再读取所需资料。
-
-优先示例为“登录异常分析”“部门情况汇总”“固定模板报告”。技能需要独立的目录、版本、发布和访问控制，工具执行权限由服务端裁定。仓库 `.agents/skills` 目前属于开发技能，业务 Agent 的技能另行管理。
-
-虚拟工作文件用于会话内材料整理；需要执行脚本时再接入隔离沙箱和运行限制。长期用户偏好、跨会话记忆作为后续独立能力设计，不与公共知识库混用。
-
-### MCP 的两个方向
-
-1. **Server**：Nest 中用 `McpModule`、`@Tool`、`@Resource`、`@Prompt` 注册业务能力，工具 Provider 注入现有 Service。
-2. **Client**：内部 Agent 按需接入企业其他系统的 MCP，将外部能力适配为 Agent 工具。
-
-官方 Nest 包需要明确的工具声明、描述和 Schema；安装包本身不会自动转换全部 GET/POST 路由。Swagger/OpenAPI 可以帮助整理工具草稿，最终按业务语义、权限和结果契约筛选。
-
-内部 LangChain 工具和 MCP Provider 共用工具定义及授权后的执行入口。远程部署使用 Streamable HTTP，本地调试可使用 stdio；通用远程客户端接入时评估 OAuth 2.1 授权层、企业身份系统及现有业务用户的映射。
-
-## 前端聊天页
-
-用户明确提出优先使用 Ant Design 体系，建议以 Ant Design X 三个包建设 AI 工作台。模型、Agent、知识库、Skills、MCP 和运行记录管理页面继续使用现有 ProTable/DrawerForm/菜单权限。
-
-| 页面能力                     | 组件或实现                                |
-| ---------------------------- | ----------------------------------------- |
-| 会话列表与历史管理           | `Conversations`                           |
-| 消息内容与自定义结果         | `Bubble.List`、`Bubble`                   |
-| 输入、发送、停止入口         | `Sender`、`Suggestion`                    |
-| 欢迎和推荐问题               | `Welcome`、`Prompts`                      |
-| 附件及报告文件               | `Attachments`、`FileCard`，接现有文件接口 |
-| 工具、检索、规划和子任务进度 | `ThoughtChain` 与业务消息组件             |
-| 知识库来源                   | `Sources`                                 |
-| 复制、重试、反馈             | `Actions`                                 |
-| 分析与审批结果               | 气泡中嵌入现有表格、图表、Card 和权限按钮 |
-
-第一版布局为左侧会话列表、中间消息和输入区，引用与分析结果支持展开。后续可以在普通业务页面增加侧边助手，并由后端验证当前页面提供的目标上下文。
-
-普通管理请求沿用 Umi 的统一 request；聊天流用 X SDK 的自定义 Chat Provider 适配 Nest Agent 服务。XRequest 使用 Fetch，不会自动经过 `src/app.tsx` 的 Umi 拦截器，需要单独复用 Token 获取、地址、登录失效和错误反馈逻辑。模型密钥与执行配置由后端管理。
-
-消息数据选择一个状态所有者，结合 `useXChat` 管理消息；会话级草稿、模型选择、Run、审批与连接生命周期按需封装，避免消息在多套状态中漂移。借鉴参考实现的有序 parts、增量批处理和会话隔离，重 Markdown 插件、图表与大段工具结果按需加载或展开。
+面板/会话列表、模型目录、会话运行分职责管理；使用 Umi 现有请求机制、hooks 和 X SDK 适配。消息由 X SDK 维护，协调层保存会话选择、草稿、Run 和连接身份，通过 Provider 更新消息，不同时维护第二份完整消息集合。
 
 ### 参考消息格式与 Ant Design X 的对应
 
-已对照参考模块的 `schemas.ts`/`state.ts`、Ant Design X 文档，以及 npm `@ant-design/x-sdk@2.10.0` 的类型声明。**结构上可以对齐，业务消息和 SSE 协议可以保留；需要前端 Provider、运行协调与内容渲染适配。** 尚未完成接入 PoC 或运行验证。
+已对照参考模块的 `schemas.ts`/`state.ts`、Ant Design X 文档，以及 npm `@ant-design/x-sdk@2.10.0` 的类型声明。**结构上可以对齐，业务消息和 SSE 协议可以保留；需要前端 Provider、运行协调与内容渲染适配。** 当前已完成 Provider、协调层和渲染接入与隔离浏览器验证。
 
 X SDK 的 `ChatMessage` 是可自定义的泛型，可以保留 `AgentMessage` 的 `id`、`role`、`parts`、`runId` 等信息；SDK 在它外面包装 `MessageInfo`，包含 SDK 自己的 `id`、`message` 和请求 `status`。Bubble 支持对象内容和 `contentRender`，可在同一条消息中按原顺序渲染全部 parts。
 
@@ -240,7 +157,6 @@ X SDK 的 `ChatMessage` 是可自定义的泛型，可以保留 `AgentMessage` �
 | `reasoning` part               | `Think` 与自定义内容                            | 显示模型公开提供的内容、等待与耗时                                                          |
 | `tool` part                    | `ThoughtChain` + 工具结果组件                   | 状态、参数、输出与 artifact；复用按工具名称注册 renderer 的设计                             |
 | `todos` part                   | `ThoughtChain` 或任务列表                       | 将 pending/in_progress/completed 映射为展示状态                                             |
-| `subagent` part                | `ThoughtChain` 或子任务卡片                     | 独立展示名称、状态、描述与结果，保留原顺序                                                  |
 | 后续引用、文件、图表、审批类型 | `Sources`、`FileCard`、现有图表/表格、审批 Card | 新增明确的业务 Schema 和 renderer；当前参考模块并未实现这些类型                             |
 
 Provider 继承 `AbstractChatProvider`，实现请求参数、本地用户消息、响应消息的转换。正文和 part 快照可以借鉴 `applyAgentEvent` 中按 messageId/partId 更新的纯逻辑。SDK 的 `parser` 可生成展示数据，或直接使用 Bubble 的 `contentRender` 分派 parts；业务 Run 与会话元数据由运行协调层管理。
@@ -254,9 +170,289 @@ Provider 继承 `AbstractChatProvider`，实现请求参数、本地用户消息
 5. **重试**：参考实现创建新 Run 和新助手消息，保留旧尝试。SDK 的 `onReload()` 是更新指定消息的重新生成入口，需要封装为业务重试操作，避免覆盖旧尝试或重复添加原用户消息。
 6. **混合内容与动画**：对象内容中的文本、工具、规划和卡片逐段渲染。Bubble 自带打字动画主要面向字符串；对象形式的 parts 用 XMarkdown 和具体内容组件处理流式变化，不假定自动获得整条消息的打字效果。
 
-PoC 至少验证本地占位与服务端消息去重、同会话的多 part 顺序、切换会话后的事件归属、正常断流与业务失败/取消的区别、终态快照、保留旧尝试的重试、公开 reasoning 和工具 artifact 展示。此处确定的是适配方向，不是已经完成接口联调。
+实施与验收至少验证本地占位与服务端消息去重、同会话的多 part 顺序、切换会话后的事件归属、正常断流与业务失败/取消的区别、终态快照、保留旧尝试的重试、公开 reasoning 和工具 artifact 展示。此处确定的是适配方向，不是已经完成接口联调。
 
-## 参考实现：aicreation / canvas-agent
+## 独立 AI 应用的模块与数据设计
+
+### 模块位置与 Nest 职责
+
+以下结构中的 model 与 chat 已实现，knowledge、skill 和 mcp 为后续模块：
+
+```text
+vivy-modules/vivy-ai/src/
+  base/entities/                    两份已有 PG 基类
+  modules/
+    model/                          模型连接管理与测试（已有）
+    chat/
+      chat.module.ts                Provider/Controller/Repository 注册
+      chat.controller.ts            会话、运行、模型目录与流入口
+      chat.service.ts               会话管理、历史与归属校验
+      chat-run.service.ts           运行准备、查询、事务写入、取消与回收
+      chat-stream.service.ts        执行/回放、SSE、超时和收尾
+      chat-checkpoint.service.ts    PostgresSaver 与连接池生命周期
+      dto/                          请求校验
+      entities/                     Session、Message、Run
+      runtime/                      Agent、模型调用和业务协议适配
+    knowledge/                      后续文档/切片/检索
+    skill/                          后续业务技能
+    mcp/                            后续 MCP Provider/Client
+
+vivy-react/src/pages/ai/model/       模型管理（已有）
+vivy-react/src/chat/     全局悬浮入口、协调层与功能组件
+vivy-react/src/apis/ai/model/        模型 API 和类型（已有）
+vivy-react/src/apis/ai/chat/         聊天 API、类型和流请求适配
+```
+
+| 职责                  | Nest 适配                                                                    |
+| --------------------- | ---------------------------------------------------------------------------- |
+| Controller            | DTO、SecurityContext、权限、AjaxResult 和 SSE 入口，保持当前 Controller 风格 |
+| ChatService           | 会话管理、历史、软删除与属主检查，使用 TypeORM Repository/QueryBuilder       |
+| ChatRunService        | 准备/查询/写入/回收分工，处理幂等、会话锁、消息序号、重试和终态事务          |
+| ChatStreamService     | Agent 执行/回放、流事件、心跳、超时、取消检测、部分保存和可靠收尾            |
+| ChatCheckpointService | 初始化 PostgresSaver，管理 `pg.Pool`、schema 和关闭连接，由执行服务消费      |
+| 模型调用              | 复用 ModelModule/ModelService，聊天运行层设置 SDK 参数并适配三种 Provider    |
+| 纯运行逻辑            | `chat/runtime/` 保存 Agent 组装、模型历史副本适配、parts 与事件转换          |
+| 后续业务工具          | AI 应用内工具可注入本地服务；系统业务数据通过明确的服务调用入口查询          |
+
+ChatModule 导入已有模型模块和三类 AI 业务实体，通过构造器注入 Service；检查 imports/providers/exports，保持运行时 DI 导入、NodeNext/ESM 与本地 `.js` 扩展名。Controller、Entity、DTO、中文注释及响应沿用已有模型和岗位模块，不增加没有消费方的装饰器或抽象。
+
+### 业务表与框架状态
+
+| 存储           | 拟议对象                          | 内容                                                                            |
+| -------------- | --------------------------------- | ------------------------------------------------------------------------------- |
+| PG 业务表      | `ai_model`（已有）                | 连接信息、启停和审计字段                                                        |
+| PG 业务表      | `ai_chat_session` / AiChatSession | 属主、标题、软删除、最近消息时间、最后成功 checkpoint 引用                      |
+| PG 业务表      | `ai_chat_message` / AiChatMessage | 会话/Run 关联、角色、序号、有序 parts、状态和错误                               |
+| PG 业务表      | `ai_chat_run` / AiChatRun         | 请求 ID、模型 ID、原输入/回复关联、尝试状态、取消、时间、用量和 checkpoint 起点 |
+| PG 框架 schema | `ai_chat_checkpoint`（拟议）      | Saver 管理的 checkpoint、blob、pending writes 与迁移版本                        |
+
+参考的 Conversation 在本项目对应 Session，会话、消息和一次尝试仍分表。业务表按 `ai_` 命名；框架表采用官方 Saver 固定表结构，通过独立 schema 隔离。
+
+- PG 实体复用已有 BaseTimePostgresEntity 或 BaseBusinessPostgresEntity。两份基类相互独立；新实体使用 `timestamp` 时间列和项目已有日期转换，不继承公共 MySQL 时间实体。
+- 请求字段的 Entity 校验、简单 mapped types DTO、审计字段写入和显式响应类型保持当前约定。
+- AI 资源 ID 优先沿用模型的字符串 ID 方式；系统用户/部门 ID 按已有登录契约保存逻辑引用，不在本任务启动全仓 ID 迁移。参见 [BIGINT ID 评估](./bigint-id-review.md)。
+- PG 使用 JSONB 保存业务 parts 和必要的结构化上下文；checkpoint 序列化继续由 Saver 处理。
+- 查询和更新均结合会话/Run 属主，用户 ID 从可信登录态取得；不接受前端自报身份替代授权。
+- 发送与重试在事务内对会话行加 `FOR UPDATE`（TypeORM `pessimistic_write`），并发的第二个请求在锁上等待，拿到锁后重新检查运行槽再决定是否继续；PG 部分唯一索引约束同会话最多一个 running Run，作为绕过检查时的兜底。重命名与删除只做运行状态检查，不参与行锁。
+- 一期 Run 记录模型 ID 和必要执行信息；新尝试读取当前配置，已启动尝试保留本轮模型实例。详细非敏感型号快照按后续实际追溯需要增加。
+- 删除模型时保持历史消息和尝试，模型引用可置空；删除会话前检查运行状态，软删除不覆盖执行中的写入。
+
+### PG 基类、SQL 和初始化
+
+现有 [AI 初始化 SQL](../../sql/postgres/vivy-ai.sql) 已创建模型表。该文件包含 `DROP TABLE`，用于新库初始化；增加聊天不能在已有模型库重新执行它来重建数据。
+
+新安装初始化和已有库增量升级分别安排，DDL 按方言留在既有 SQL 目录。PG 增量只新增聊天对象、索引和约束；系统 MySQL 只增加实际需要的菜单/权限数据。实施时同步处理 Docker 初始化顺序和可重复升级，已完成的模型数据迁移不重跑。
+
+## PostgreSQL checkpoint 与运行生命周期
+
+### PostgresSaver 的部署和职责
+
+使用官方 `@langchain/langgraph-checkpoint-postgres`，连接现有 `vivy_ai` 库，拟以 `ai_chat_checkpoint` 为 schema。参考 `runtime/checkpointer.ts` 的独立 schema、并发共享初始化和初始化失败重试方式，迁为 Nest Provider。
+
+- ChatCheckpointService 管理 Saver 初始化、连接可用性和应用关闭时的连接释放。按 Saver 版本执行 `setup()` 并核对其迁移，生产所需 DDL 权限与发布步骤明确记录。
+- 连接参数复用 AI 应用的 PG 配置。TypeORM 和 Saver 的连接池分别管理；可以共用数据库配置，不能直接假定可复用 TypeORM 私有连接池。
+- 官方框架表保存 thread/namespace、checkpoint 版本、消息/渠道状态和 pending writes，覆盖规划、工作文件与多步骤执行状态。
+- thread 与会话在服务端建立映射，选择成功起点时使用已提交的明确 checkpoint ID；失败分支不能因它是“最新记录”而被下一轮采用。
+- 虚拟工作文件属于会话框架状态，宿主文件、业务附件与长期记忆通过后续能力单独接入。
+- 现有根依赖 `pg` 保持位置，新增 DeepAgents/LangGraph/checkpoint 包加入 `vivy-ai`；UI 三个 X 包加入 `vivy-react`。
+
+业务历史用于页面列表、名称编辑和结果展示，框架状态用于执行继续与恢复。它们位于同一 PG 数据库，但由 TypeORM 和 Saver 分别写入，默认不在同一事务。
+
+### 完整运行顺序与交互
+
+1. 用户选择会话和模型，提交时确定本次输入、目标和请求 ID。创建/连接阶段锁定提交相关操作，各会话的草稿和选择独立。
+2. AI Controller 经过共享 JWT/Redis 登录态与权限检查；服务端读取模型状态、验证会话/重试目标归属和可执行性。
+3. PG 事务先锁会话，再做锁内幂等查询、运行槽与重试位置检查、序号分配，创建用户消息、助手占位和 Run。事务提交后调用模型，执行期间不持有长事务。
+4. `run.started` 绑定业务 ID 并确认启动。前端清空已提交草稿，允许编辑下一轮、切换模型和查看其他会话；当前会话新发送仍等待本轮结束，选模仅影响下一轮。
+5. 框架流通过统一适配转换为有序 parts 和业务事件，增量批处理、部分结果保存和 SSE 心跳按真实负载验证。公开 reasoning 才有展开详情，工具/规划状态分别展示。
+6. 停止提交服务端取消意图，保留 SSE 接收最终快照；前端断连、取消与业务成功分别处理。部分回复保留，错误或停止后所有运行状态正确收尾。
+7. 用户重试只针对最近失败/取消回复，复用原用户消息和原轮次上下文，新增 Run 和助手消息。相同请求重放读取原尝试快照，不重新调用模型。
+8. 成功收尾先确认本轮根图 checkpoint 已保存，再在业务事务中提交最终消息、Run 和成功 checkpoint 指针；已提交的停止意图参与终态裁定，旧执行器不能覆盖已结束运行。
+9. 如果 checkpoint 保存或业务终态提交失败，不推进成功指针；后续读取基于已提交状态与明确起点同步，不能仅因流结束判定成功。
+10. 收起面板、切换会话和查看历史保留原运行；离开宿主或退出登录释放连接，迟到事件不能写入新的会话环境。
+11. 断流后保留部分回复并提供重新加载；服务端回收超时和异常遗留 Run。重启后可读已提交历史，从最后成功上下文继续，并保留工作文件。
+12. 一期执行依附发送连接，但支持刷新与断线后接回（见下节）。脱离连接的后台执行、事件日志和跨实例游标订阅仍属后续阶段，不能把续流描述成重启后自动执行未完成任务。
+
+### 流式续接与断线重连
+
+原始实现把 SSE 直接写在本次 POST 的响应对象上，连接一断就 `abort`，刷新等同于停止，页面没有可接的流。现在的做法是把「一次响应」改成「一条可以被重新加入的运行」。
+
+| 动作 | 接口                                            | 说明                                                 |
+| ---- | ----------------------------------------------- | ---------------------------------------------------- |
+| 发送 | `POST /ai/chat/sessions/:id/runs`               | 新建运行，响应本身就是第一条连接                     |
+| 接回 | `POST /ai/chat/sessions/:id/runs/:runId/resume` | 挂到已有运行上，先补快照再接增量；已结束的只回放终态 |
+| 停止 | `POST /ai/chat/sessions/:id/runs/:runId/cancel` | 只提交取消意图，连接继续等终态                       |
+| 重试 | `POST /ai/chat/sessions/:id/runs/:runId/retry`  | 新建运行并复用原用户消息                             |
+
+服务端用 `channels: Map<runId, RunChannel>` 登记运行，每个 `RunChannel` 持有中止器、内容协议、首帧快照和 `subscribers` 连接集合。`emit` 从写单个响应改为广播给集合内的全部连接。
+
+三条约定：
+
+- **首帧补快照**：接入时先发 `run.started`，再按顺序补发当前全部 `message.part`，之后才是增量。断开期间生成的内容由这次补发补齐，不从断开处继续算。
+- **重放幂等**：`message.part` 是完整快照并按 `part.id` 覆盖，只有 `text.delta` / `reasoning.delta` 累加，所以重复订阅同一运行不会产生重复内容。新增内容段类型时必须保持「快照覆盖 + 增量累加」这条规则。
+- **断连宽限**：最后一条连接断开后才开始 15 秒计时（`CHAT_RESUME_GRACE_MS`），期间有连接接入即取消；到期仍无人接收才 `abort`，按取消收尾并落库。只要还有一条连接在，运行就不受其他连接断开影响。
+
+`resume` 不创建运行、不写业务数据，只给已有运行再挂一条连接，语义上是读取。仍然用 POST，是为了和其余三个接口共用同一条客户端通路：四次请求都走 `XRequest` 的 POST + SSE，请求体里的 `retryRunId` / `resumeRunId` 在发出前被摘掉并改写地址，区别只在 URL。分帧、消息累积和错误处理因此只有一份实现。
+
+前端用 `useXChat` 的 `onReload` 接回，把流写回已存在的那条助手消息，不新增气泡；`requestPlaceholder` 沿用消息自身内容，首帧快照到达前不会闪空。发出前记下 `runId`，失败不回退重试、也不自动重连；接不回来就保留服务端快照，界面回落到「上次回复尚未收尾，可停止或重新加载」，由用户决定重新加载还是停止。
+
+开发环境还需注意链路差异：umi dev 代理（`http-proxy-middleware`）默认不会把客户端断连传给上游，导致「刷新后仍在跑」的假象。`vivy-react/config/proxy.ts` 对 `/api/ai/` 增加了 `onProxyRes`，在响应被提前关闭时销毁上游连接，使本地行为与生产 Nginx（`proxy_ignore_client_abort off`）一致。
+
+### 多连接与多端接收
+
+广播模型带来的直接结果是同一条运行可以被多个地方同时接收。两个标签页或两台设备各自加载后，只要 `run.status` 仍是 `running` 且本地存在对应消息，就会各自发起一次 `/resume`，服务端把它们加进同一个 `subscribers` 集合，后续增量同时下发。晚接入的连接先拿到完整快照，与早接入的连接从同一时刻起收到相同的增量；任意一端断开只影响自己，其余连接继续收到 `run.finished`。
+
+三点说明：
+
+- **只共享接收，不共享发现**：另一端在发起新运行之前就已打开页面时，它的 `run` 仍是旧终态，接回不会触发，也没有轮询或推送，因此看不到新建的消息和运行，需要重新加载后才能对齐。
+- **写操作由服务端运行槽串行化，不靠前端互斥**：两端同时发送时，后到的请求在会话行锁上排队，随后拿到「当前会话正在回复」的提示。同一个会话不会并行两条运行，不同会话之间互不影响。
+- **不跨实例**：`channels` 是进程内 Map。多副本部署或进程重启后，`resume` 只能回放终态；请求落到没有该运行 channel 的实例时 `replay` 返回空，前端保留已保存内容并维持「尚未收尾」状态。跨实例逐字续流需要把广播换成 Redis pub/sub，属于部署形态确定后再做的事。
+
+接回期间该端 `isRequesting` 为真，发送会被 `busy` 拦截，因此一端在接收长回复时不能同时发起新消息。
+
+## API、鉴权与跨服务边界
+
+### 已有模型 API
+
+模型路径、AjaxResult 和权限码保持迁移前契约，前端模型调用代码继续使用现有 API：
+
+| 操作                          | 接口                        | 权限              |
+| ----------------------------- | --------------------------- | ----------------- |
+| 分页、搜索、Provider/状态筛选 | `GET /ai/models`            | `ai:model:list`   |
+| 编辑初始化                    | `GET /ai/models/:id`        | `ai:model:query`  |
+| 新增配置                      | `POST /ai/models`           | `ai:model:add`    |
+| 修改配置或更换密钥            | `PUT /ai/models/:id`        | `ai:model:update` |
+| 启停配置                      | `PUT /ai/models/:id/status` | `ai:model:update` |
+| 删除配置                      | `DELETE /ai/models/:id`     | `ai:model:delete` |
+| 测试已保存的连接              | `POST /ai/models/:id/test`  | `ai:model:test`   |
+
+管理页面使用 ProTable/DrawerForm、字典、useRequest 和权限按钮。模型列表/详情仅返回 `hasCredential`，编辑省略密钥或传 null 时保留原值，空字符串拒绝。待补齐的复制功能使用新增表单，密钥重新输入。
+
+ModelService.find() 是服务端连接读取入口，本身不检查启用状态；聊天新运行再次验证状态和允许的 Provider。连接测试允许停用模型，三类 SDK 使用固定小请求测试文本流或工具调用，返回耗时、用量与分类错误。
+
+### 已实现的聊天 API
+
+以下为当前契约，客户端路径在表中路径前增加 `/api`，经已有分流进入 AI 应用：
+
+| 操作         | AI 应用路径                                     | 响应                        |
+| ------------ | ----------------------------------------------- | --------------------------- |
+| 聊天模型目录 | `GET /ai/chat/models`                           | 启用模型的展示字段          |
+| 会话列表     | `GET /ai/chat/sessions`                         | 当前用户会话                |
+| 创建会话     | `POST /ai/chat/sessions`                        | 新会话                      |
+| 名称修改     | `PUT /ai/chat/sessions/:id`                     | 更新后的标题/会话           |
+| 软删除会话   | `DELETE /ai/chat/sessions/:id`                  | 操作结果，运行中拒绝        |
+| 消息与状态   | `GET /ai/chat/sessions/:id/messages`            | 业务消息、active/latest Run |
+| 发送         | `POST /ai/chat/sessions/:id/runs`               | Run 的 SSE                  |
+| 重试         | `POST /ai/chat/sessions/:id/runs/:runId/retry`  | 新尝试的 SSE                |
+| 停止         | `POST /ai/chat/sessions/:id/runs/:runId/cancel` | 已接受的取消意图            |
+| 续流         | `POST /ai/chat/sessions/:id/runs/:runId/resume` | 先补快照再推增量的 SSE      |
+
+一期个人聊天入口复用已有 `ai:chat:use`，各路由再检查属主与运行状态；模型管理继续使用精确的 `ai:model:*` 权限项。新增菜单/按钮、角色关系和前端类型声明在系统 MySQL/前端同步，不自动给所有角色授权。需要跨用户的运行管理时再单独定义管理权限。
+
+管理接口使用 AjaxResult。实际守卫/过滤器可能以 HTTP 200 返回 `body.code` 为 401/403 的业务错误，前端同时检查业务码；不能只检查 HTTP 状态。
+
+聊天使用 POST/Fetch SSE，复用 Token 获取、地址和登录失效处理；XRequest 不自动经过 Umi 拦截器。流开启前失败按管理错误契约处理，开启后的运行错误使用业务终态事件。实施时验证 Nginx 的缓冲、超时、断连和 SSE 转发，现有分流不等于流式已验收。
+
+### 系统业务工具的调用方式
+
+独立 AI 应用不能直接注入运行在系统进程中的用户、部门、日志 Service。业务数据和范围查询继续由系统服务执行，AI 将明确的业务查询适配为工具。
+
+- 通过受控 HTTP/RPC 调用系统 API，携带本次真实用户 Token；系统端继续执行登录、功能权限和所需数据范围，AI 工具入口也检查允许的操作。
+- 用户、部门、角色和范围来自服务端登录态，不把模型提供的 ID、权限数组或 SQL 当作授权条件。
+- 优先复用已有接口；确需统计接口时，在对应系统业务模块增加只读契约、权限和范围查询。指标由后端计算，模型解释并组织报告。
+- AI 自有配置/知识库等本地工具可注入 AI 服务；系统工具不直连 MySQL，不跨 PG/MySQL 拼接业务查询。
+- 内部来源头和 InnerAuth 不能替代完整登录用户与数据范围；带来源/用户头不等于获得完整 SysLoginUser。
+- 共享 Redis 只用于登录态消费；后台 Worker 的身份恢复、有效期与权限复核在长任务阶段明确设计。
+
+首先验证“近七天登录失败统计”，再扩展用户查询、部门统计三个只读工具。使用权限允许/拒绝、范围内/外和真实统计样例验收。
+
+### AI 日志与已知问题
+
+当前 LoggerModule 提供运行日志能力，AI 应用没有注册操作日志 APP_INTERCEPTOR。模型 @Log 的排除请求体/响应体选项目前仅作为元数据存在，不表示操作日志已经落库。
+
+日志上报可复用 LogInterceptor/RpcLogService 的项目扩展点，但当前 RpcLogService.add() 只是 console 输出，system 也需明确受控接收契约。完成实现需同时具备 AI 拦截器、应用级 RPC 适配和系统接收端；用真实记录进入 sys_oper_log 验收后才能标记已完成。
+
+公共 ServiceExceptionFilter 的校验错误分支记录完整 request.body，模型密钥可能进入该日志；用户明确要求保持 common-core 和系统配置原样。这处问题单列待办，不能在开发聊天时顺手改公共包，也不能宣称校验异常路径已脱敏。连接测试自身错误分类与管理响应隐藏仍有效。
+
+日志上报及校验异常处理是单独的工作项；本次只记录设计和现状，没有实现或回退相关代码。
+
+## 总体能力和阶段顺序
+
+| 阶段                  | 交付                                                                         | 重点                         |
+| --------------------- | ---------------------------------------------------------------------------- | ---------------------------- |
+| 0：独立服务迁移       | 已提交 `9e037fc`：AI 应用、PG 模型、共享登录态、分流、SQL 与依赖迁移         | 当前源码基线与现有数据       |
+| 模型基础补齐          | 模型复制（后续）、聊天目录、权限菜单接入与真实浏览器验证                     | 配置与调用闭环               |
+| 1a：完整聊天          | 单 Agent、参考 UI、Session/Message/Run、PostgresSaver、流式、停止/重试和恢复 | 功能、运行状态与持久化一致性 |
+| 1b：业务数据工具      | 三个只读系统工具、跨服务身份、权限/范围、结构化统计                          | 实际查询准确性和授权         |
+| 2：内部知识库         | 上传、队列解析、切片、Embedding、权限检索、引用、更新/删除同步               | RAG 与来源核验               |
+| 3：业务 Skills 与 MCP | 报告技能、按需加载、版本/发布/授权、MCP Server/按需 Client                   | 能力复用与组合任务           |
+| 4：复杂长任务         | 审批续跑、长期记忆、后台 Worker、沙箱、事件订阅与评估                        | 可恢复执行和任务协作         |
+
+### 后续核心功能
+
+- **RAG**：先支持 Markdown/TXT/PDF/DOCX，复用系统文件能力，AI 在 PG 保存文档/版本/切片元数据，通过独立队列处理索引。知识库 ACL 由后端变成检索过滤，来源预览和下载同样授权；后续混合检索、Rerank、OCR 与评估。Embedding/Rerank 模型和向量维度在该阶段确定。
+- **业务 Skills**：使用 SKILL.md、references/assets 和报告模板，按需加载并复用固定任务流程。仓库 .agents/skills 是开发技能；业务 Agent 的技能单独管理和授权。
+- **MCP**：在 AI 应用中用 Nest MCP 声明工具/资源/提示词，复用受控执行入口；同组系统查询通过服务调用执行。Server 先输出本项目能力，Client 后续按需接外部能力；远程身份/授权和当前守卫/错误协议需要实际验证。
+- **长任务**：Bull/Redis 作为候选，当前 AI 尚未注册队列。后台 Worker、审批、持久事件、自动订阅恢复和跨会话记忆按实际阶段加入；脚本执行需要隔离沙箱。
+
+完整一期的组合验收仍为：**分析近七天登录失败 → 检索相关制度 → 按报告 Skill 生成报告 → 展示统计、来源与文件；同组受控查询供外部 MCP 调用。** 完整聊天已完成代码与隔离验收，后续进入业务工具阶段。
+
+## 实施顺序与验收
+
+### 已完成或已确定
+
+- [x] 独立 vivy-ai、PG 模型、登录态共享与前端/网关分流已提交至 `9e037fc`；模型数据迁移已结束。
+- [x] 参考源码、UI、消息 parts、会话/Run/checkpoint 和停止/重试方式已整理。
+- [x] 用户确定 AI 业务和 checkpoint 使用现有 PG，官方 PostgresSaver 为接入方案。
+- [x] 全部 AI 代码目标位置改为独立应用，系统业务数据查询改为受控跨服务入口。
+- [x] 本轮仅实现 chat 及必要项目接入，保持 model 与其他已有改动原样。
+
+### 待开发与验收
+
+- [x] 安装并锁定 DeepAgents、LangGraph、PostgresSaver 和三个 Ant Design X 包，验证 NodeNext/ESM。
+- [x] 在 vivy-ai 注册 ChatModule、Provider 和 PG Session/Message/Run 实体，补增量 DDL 与系统菜单/权限。
+- [x] 聊天模型目录已接入；按用户补充要求，模型模块与复制功能不在本轮修改范围。
+- [x] PostgresSaver 初始化独立 schema，管理连接生命周期，验证框架迁移和恢复。
+- [x] 完成参考面板、历史编辑、气泡、输入、折叠执行过程、窄屏与滚动规则。
+- [x] 完成模型选择、草稿/连接隔离、请求幂等、会话互斥、消息排序和流式状态。
+- [x] 验证停止竞态、重试保留尝试、断流手动同步、超时回收与迟到写入。
+- [x] 验证 checkpoint 关闭/重连后保留上下文和工作文件，失败/取消不推进成功起点。
+- [x] 验证 TypeORM/Saver 的独立收尾、正常关闭、应用重启和遗留 Run。
+- [x] 完成 checkpoint 无法读回与 PG 终态写入失败的故障注入，验证失败分支不推进成功上下文。
+- [ ] 完成真实模型配置后的登录、多轮、切换、停止/重试、刷新和重启浏览器验收。
+- [ ] 聊天完成后验证一个系统只读工具的 Token、权限、数据范围和统计结果，再扩展工具。
+- [ ] AI 操作日志上报、校验异常日志处理和其他候选任务按单独范围推进。
+
+### 验证方式
+
+| 范围        | 必要检查                                                               |
+| ----------- | ---------------------------------------------------------------------- |
+| Nest/DI     | AI 构建和测试类型检查，真实 TestingModule 加载 Controller/Provider     |
+| 数据与授权  | 独立 PG 测试库验证会话、Run、锁、索引、事务、属主和拒绝路径            |
+| 框架状态    | 实际 PostgresSaver 与文件/规划状态，重连后继续，多次失败/取消分支      |
+| 模型与协议  | 实际 SDK + 本地模拟 Provider，文本/公开 reasoning/工具、网络分块与终态 |
+| 前端        | 历史编辑、IME、选模/草稿隔离、滚动、重复提交、迟到事件与停止/重试      |
+| 网关/浏览器 | 同源 AI 分流、SSE、Token/失效、真实模型、多轮和状态同步                |
+| 本次文档    | 内容、源码/引用路径、Prettier 和 VitePress 构建                        |
+
+后续代码实施采用对应范围的命令，避免将迁移交接的旧测试成绩当作新增聊天验证：
+
+```sh
+pnpm build:common
+pnpm --filter vivy-ai build
+pnpm --filter vivy-react build
+pnpm --filter vivy-react exec tsc --noEmit
+pnpm test
+pnpm test:typecheck
+pnpm exec vitest run --config vitest.config.e2e.ts
+pnpm --filter docs build
+```
+
+系统应用发生菜单/业务接口改动时，同时检查 `pnpm --filter vivy-system build`。AI E2E 的 `AI_TEST_PG_URL` 必须指向独立 `vivy_ai_test`，共享认证的 `AI_TEST_REDIS_URL` 必须指向隔离测试 Redis db 15；未设置时相关测试会 skip，不能据此声称集成通过。测试数据、schema 和 Redis 会话的清理只作用于测试环境。
+
+## 参考实现与迁移差异
+
+### aicreation / canvas-agent
 
 参考路径：
 
@@ -268,18 +464,18 @@ PoC 至少验证本地占位与服务端消息去重、同会话的多 part 顺�
 
 ### 已有能力与未接入部分
 
-| 参考实现已有                                                       | 源码依据                                                          |
-| ------------------------------------------------------------------ | ----------------------------------------------------------------- |
-| DeepAgents、规划、会话内虚拟工作文件、默认子任务                   | `runtime/agent.ts`：`createDeepAgent`、`StateBackend`、规划中间件 |
-| 项目会话、模型选择、发送、停止、重试、历史管理                     | `services/`、`stores/`、`actions/api.ts`                          |
-| 可用模型目录与服务端模型配置分开，支持三种 Provider 适配器         | `services/models.ts`、`runtime/model.ts`                          |
-| 运行时冻结用户、项目、画布、模型与 Run 上下文                      | `services/runs/prepare.ts`、`schemas.ts`                          |
-| 会话、消息和 Run 分表，请求幂等与单会话运行互斥                    | 数据表定义、`services/runs/mutations.ts`                          |
-| 框架状态持久化、从成功分支继续、失败/取消不推进成功起点            | `runtime/checkpointer.ts`、`services/stream.ts`                   |
-| 框架事件转换为有序业务消息 parts，正文、工具、规划、子任务分开展示 | `runtime/protocol.ts`、`schemas.ts`、`state.ts`                   |
-| SSE 分块解码、Schema 校验、增量批处理与终态快照                    | `actions/stream.ts`、`services/stream.ts`                         |
-| 工具名称到自定义结果组件的注册表                                   | `components/messages/tool-renderers/`                             |
-| 回滚、停止竞态、checkpoint、超时、断流及网络分块的测试定义         | `services/runs/__tests__/`、`actions/stream.test.ts` 等           |
+| 参考实现已有                                               | 源码依据                                                          |
+| ---------------------------------------------------------- | ----------------------------------------------------------------- |
+| DeepAgents 的规划与会话虚拟工作文件                        | `runtime/agent.ts`：`createDeepAgent`、`StateBackend`、规划中间件 |
+| 项目会话、模型选择、发送、停止、重试、历史管理             | `services/`、`stores/`、`actions/api.ts`                          |
+| 可用模型目录与服务端模型配置分开，支持三种 Provider 适配器 | `services/models.ts`、`runtime/model.ts`                          |
+| 运行时冻结用户、项目、画布、模型与 Run 上下文              | `services/runs/prepare.ts`、`schemas.ts`                          |
+| 会话、消息和 Run 分表，请求幂等与单会话运行互斥            | 数据表定义、`services/runs/mutations.ts`                          |
+| 框架状态持久化、从成功分支继续、失败/取消不推进成功起点    | `runtime/checkpointer.ts`、`services/stream.ts`                   |
+| 框架事件转换为有序业务消息 parts，正文、工具和规划分开展示 | `runtime/protocol.ts`、`schemas.ts`、`state.ts`                   |
+| SSE 分块解码、Schema 校验、增量批处理与终态快照            | `actions/stream.ts`、`services/stream.ts`                         |
+| 工具名称到自定义结果组件的注册表                           | `components/messages/tool-renderers/`                             |
+| 回滚、停止竞态、checkpoint、超时、断流及网络分块的测试定义 | `services/runs/__tests__/`、`actions/stream.test.ts` 等           |
 
 参考模块当前没有接入业务 Skills 配置、RAG、MCP 或用户审批流程；真实画布读取、节点编辑、素材生成和网页浏览工具也尚未接入。虚拟工作文件保存在框架状态中，不能据此视为拥有宿主文件系统或业务画布操作能力。
 
@@ -298,232 +494,47 @@ PoC 至少验证本地占位与服务端消息去重、同会话的多 part 顺�
 
 参考实现使用 64ms 增量批处理、事件驱动的 750ms 部分保存、15 秒 SSE 心跳、180 秒执行超时。它们是参考参数，Vivy 按消息量、模型耗时和存储压力配置与验证。
 
-## 迁移到 Vivy 时的差异
+### 独立 AI 应用的适配差异
 
-| 参考项目方式                                       | Vivy 适配方向                                                                        |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Next Route Handler / `server-only`                 | Nest Controller、Provider 与明确的运行入口；保留 NodeNext/ESM 和运行时 DI 导入       |
-| Drizzle + PostgreSQL、JSONB                        | TypeORM + MySQL、JSON；事务和返回结果按当前依赖实现                                  |
-| PostgreSQL `WHERE status = 'running'` 部分唯一索引 | MySQL 重新设计会话运行槽，使用会话行锁与 activeRunId 等约束；不直接复制 DDL          |
-| 同一个 PG 连接池与独立 checkpoint schema           | MySQL 业务表 + 经 PoC 选择的 Saver，明确跨存储逻辑引用和收尾                         |
-| 项目/画布拥有者授权                                | 当前登录身份 + 权限码 + 部门/本人数据范围；上下文归属随业务决定                      |
-| shadcn、Tiptap、本地 Bubble 与工具 UI              | Ant Design X、X Markdown、现有 Ant Design 图表和业务组件                             |
-| Zustand、手写 SSE 请求与合并                       | 优先 X SDK 自定义 Provider，保留生命周期与协议语义，按需复用纯状态逻辑               |
-| 请求依附的 Run                                     | 一期可采用相同生命周期；长任务阶段增加 Bull Worker、事件持久化、订阅游标和服务端取消 |
-| 全量历史和前端搜索                                 | 企业聊天历史规划分页或游标，按实际数据规模验证                                       |
-| 已有结构化结果与默认框架工具                       | 扩展受权限约束的业务工具、RAG、业务 Skills 和 MCP                                    |
+| 参考项目方式                     | Vivy 适配                                                                        |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| Next Route Handler / server-only | 独立 Nest AI 应用的 Controller/Service/Module，保持 ESM 与 DI                    |
+| Drizzle + PostgreSQL/JSONB       | TypeORM + PostgreSQL/JSONB，使用已有 PG 基类和明确事务                           |
+| PG running 部分唯一索引          | PG 会话行锁 + 同会话运行的部分唯一索引，保留参考运行约束                         |
+| 业务与 Saver 共用 PG 连接池      | 同一 vivy_ai 数据库与独立 runtime schema；TypeORM/Saver 池分别管理，收尾顺序明确 |
+| 项目/画布归属                    | 系统 Redis 登录用户 + 精确权限 + AI 会话属主，系统业务范围在系统端执行           |
+| 服务端本地业务 Service           | AI 本地服务正常注入；系统用户/部门/日志能力使用受控跨服务调用                    |
+| shadcn/Tiptap/Zustand            | Ant Design X、X Markdown、Umi 与功能内协调层，保留交互和生命周期                 |
+| 请求依附的 Run                   | 一期保留，后台 Worker/事件订阅在长任务阶段增加                                   |
 
-参考仓库的类、表名、画布归属、UI、数据库特性和固定超时不整体搬入本项目。优先复用运行不变量、协议、纯状态函数及对应测试场景。
+参考中的 projectId、canvasId、画布工具和固定超时不整体搬入后台。上下文按真实用户与业务目标确定；参考的流批处理、部分保存、心跳和执行上限作为验证起点，不作为未经测试的生产默认结论。
 
-## 模型配置的迁移方案
+### 模型配置参考
 
-用户补充要求保留参考项目的 Agent 模型配置能力。**模型管理和连接测试已作为第一步实现，聊天选模继续纳入阶段 1**，最终完成“后台配置 → 可选模型目录 → Agent 读取连接并组装调用 → DeepAgents 调用”的闭环。
+参考仓库根目录为 `/Users/lian/Desktop/Lian/github/aicreation`：
 
-### 参考项目的模型管理现状
+| 参考源码                                                       | 用途                                                  |
+| -------------------------------------------------------------- | ----------------------------------------------------- |
+| `src/db/schemas/model.ts`                                      | 模型连接字段，区分 Provider、来源、显示名称与调用标识 |
+| `src/features/admin/model-agents/`                             | 管理、复制、启停与表单行为                            |
+| `src/features/studio/canvas-agent/services/models.ts`          | 脱敏可选目录与新 Run 配置读取                         |
+| `runtime/model.ts`、`runtime/model.test.ts`                    | 三种 Provider 工厂和跨 Provider 历史请求副本适配      |
+| `stores/agent-model-store.ts`、`stores/agent-session-store.ts` | 请求去重、会话选择、迟到失效与最近 Run 恢复           |
 
-参考仓库根目录为 `/Users/lian/Desktop/Lian/github/aicreation`，以下路径均相对此目录：
+参考管理接口会回传完整密钥，“测试智能体”按钮未实际测试。Vivy 继续保存明文连接密钥，但列表/详情不回显，连接测试已使用三类 SDK；当前未新增 Agent 管理表，提示词、工具和 Skills 组装按阶段放在执行层。
 
-| 链路               | 参考源码                                                                                                                                                              | 当前行为                                                                               |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| 数据结构           | `src/db/schemas/model.ts` 中的 `modelAgent`                                                                                                                           | `model_agent` 表保存模型连接信息，默认停用                                             |
-| 管理服务与校验     | `src/features/admin/model-agents/services/model-agents.ts`、`schemas.ts`、`types.ts`                                                                                  | 分页、搜索、Provider/启停筛选、创建、详情、部分更新、删除；使用 Drizzle/PostgreSQL     |
-| 管理 API           | `src/app/api/admin/model-agents/route.ts`、`[id]/route.ts`                                                                                                            | 管理接口要求 `admin` 角色                                                              |
-| 管理页面           | `src/features/admin/model-agents/components/`                                                                                                                         | 配置表单、编辑、复制、启停与删除；“测试智能体”按钮只有关闭菜单逻辑，尚未实现模型测试   |
-| 聊天模型目录       | `src/features/studio/canvas-agent/services/models.ts`、`src/app/api/studio/canvas-agent/models/route.ts`                                                              | 登录后读取启用且受支持的模型，只返回 `id/provider/vendor/modelName/modelCode`          |
-| 模型调用与历史兼容 | `src/features/studio/canvas-agent/runtime/model.ts`、`runtime/agent.ts`、`runtime/model.test.ts`                                                                      | Provider 工厂创建 LangChain 模型，交给 `createDeepAgent`；请求副本适配跨 Provider 历史 |
-| 选模与运行准备     | `src/features/studio/canvas-agent/stores/agent-model-store.ts`、`stores/agent-session-store.ts`、`components/controls/model-selector.tsx`、`services/runs/prepare.ts` | 目录请求去重、会话级选模、新 Run/重试读取当前配置，重复请求回放原 Run                  |
+## 技术与参考资料
 
-参考项目表名和管理文案使用“Agent/智能体”，这张表实际保存的是模型连接配置。其 `provider` 是 `openai/deepseek/anthropic` 适配器类型，`vendor` 是用于展示的模型来源，`modelCode` 才是发给模型服务的标识；这里没有 Agent 的系统提示词、工具、Skills 或知识库绑定。
+模型 SDK 保持迁移后的配置：`@langchain/core@1.5.1`、`@langchain/openai@1.8.5`、`@langchain/deepseek@1.1.26`、`@langchain/anthropic@1.6.6`，根依赖已有 `pg`。DeepAgents、LangChain/LangGraph、PostgresSaver 和 X 三包已接入聊天；Nest MCP 尚未接入。
 
-聊天目录已经排除了密钥和接口地址。已读管理 CRUD 路径将 `secretKey` 直接写入 `text` 列，列表和详情通过 `mapModelAgent()` 回传完整密钥，新增/编辑/复制表单用文本控件显示并预填密钥。Vivy 按用户要求直接保存密钥；管理列表、详情和编辑表单仅展示是否已配置，编辑或复制时不回显原密钥。
+此前调研/参考依赖快照为 DeepAgents `^1.17.0`、LangChain `^1.6.7`、LangGraph `^1.7.5`、PostgresSaver `^1.1.4`、Ant Design X 三包 `2.10.0`、Nest MCP `0.0.4`；这些不是当前 AI 应用已安装的版本。实施时统一锁定，验证 peer、ESM、Provider 工具/流能力和实际协议。
 
-### Vivy 的职责和字段映射
+- [Nest MCP](https://docs.nestjs.com/mcp/overview)与[官方仓库](https://github.com/nestjs/mcp)
+- [LangChain/LangGraph/DeepAgents 关系](https://docs.langchain.com/oss/javascript/concepts/products)
+- [DeepAgents SDK](https://docs.langchain.com/oss/javascript/deepagents/overview)、[Skills](https://docs.langchain.com/oss/javascript/deepagents/skills)、[Agent Skills](https://agentskills.io/specification)
+- [LangGraph checkpointers](https://docs.langchain.com/oss/javascript/langgraph/checkpointers)、[官方 PostgresSaver](https://github.com/langchain-ai/langgraphjs/tree/main/libs/checkpoint-postgres)
+- [MCP SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)与[授权规范](https://modelcontextprotocol.io/specification/latest/basic/authorization)
+- [Ant Design X](https://ant-design-x.antgroup.com/index-cn)、[自定义 Chat Provider](https://ant-design-x.antgroup.com/x-sdks/chat-provider-custom-cn)、[XRequest](https://ant-design-x.antgroup.com/x-sdks/x-request-cn)、[useXChat](https://ant-design-x.antgroup.com/x-sdks/use-x-chat-cn)
+- 项目 [AI 服务说明](../../vivy-modules/vivy-ai/README.md)、[本地开发](../development.md)、[系统权限](../back/common/security.md)、[数据权限](../back/common/datascope.md)、[异步上下文](../back/common/context.md)、[文件上传](../back/business/upload.md)
 
-第一步已新增 `ai/model` 模块和 `ai_model` 表，实体为 `AiModel`，独立“AI管理”根菜单下提供“模型管理”。Agent 定义后续另行描述系统提示词、工具、Skills、知识库、默认模型与允许选择的模型；一期单个内置 Agent 可以先引用模型配置，完整 Agent 管理按后续需求增加。
-
-| 参考字段                 | Vivy 实现或后续扩展                                     | 迁移约定                                                                                      |
-| ------------------------ | ------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `id`                     | `id`，服务端用 `nanoid()` 生成字符串主键                | 发送、重试和 Run 中的 `modelAgentId` 后续统一改为 `modelId`，同步 API 类型、SSE 和历史快照    |
-| `provider`               | 受校验的 Provider 枚举                                  | 先保留三种适配器；它决定调用协议和 SDK，不根据 `vendor` 文本选择代码                          |
-| `vendor`                 | `vendor`                                                | 展示实际来源，如 OpenAI、DeepSeek、通义或企业网关                                             |
-| `modelName`、`modelCode` | 保留名称与标识，分别校验长度                            | 名称用于展示，标识用于模型请求；同一标识可能配置不同服务地址，不设置全局 `modelCode` 唯一约束 |
-| `baseUrl`                | 服务端连接地址，最多 2048 字符                          | 按 Provider 校验协议、地址和路径约定，不能对所有 Provider 统一补 `/v1`；聊天目录不返回该字段  |
-| `secretKey`              | 明文保存到 `secret_key`，校验定义在实体                 | 列表/详情只返回 `hasCredential`；服务端调用方通过 `ModelService.find()` 读取密钥              |
-| `enabled`                | `status`，复用 `BaseStatusEnum` 与 `sys_normal_disable` | `true → '0'`、`false → '1'`；新配置默认 `'1'`，保留默认停用行为                               |
-| `createdAt`、`updatedAt` | `createTime`、`updateTime`                              | 复用 `BaseBusinessEntity`，创建/修改人从 `SecurityContext` 取得                               |
-| `icon`                   | 当前未迁移到模型表                                      | 根菜单使用已有 robot 图标，模型独立图标按后续展示需求增加                                     |
-
-管理 DTO 已通过 mapped types 复用实体的 `class-validator` 规则，并复用 `PaginateDto`；请求专用字段留在 DTO，模型测试使用固定工具 Schema。业务工具和流协议接入时再同步 Zod 契约。TypeORM Repository/QueryBuilder 已替换 Drizzle 的 `ilike`、`.returning()` 和分页结构，按 MySQL 排序规则及参数绑定查询。
-
-一期一条模型配置包含一套连接信息即可；同一连接需要被多个模型复用时，再拆出连接/凭据实体。RAG 阶段增加聊天、Embedding、Rerank 的用途和各自适配器，知识库明确绑定 Embedding 模型及维度；切换 Embedding 模型需要重新构建索引，不能仅替换模型 ID。
-
-### 管理 API 与 Ant Design 前端
-
-以下接口已实现。管理请求使用 `AjaxResult`，分页返回 `items/meta`，前端沿用 Umi request 的认证和错误处理：
-
-| 操作                          | 接口                        | 权限              |
-| ----------------------------- | --------------------------- | ----------------- |
-| 分页、搜索、Provider/状态筛选 | `GET /ai/models`            | `ai:model:list`   |
-| 编辑初始化                    | `GET /ai/models/:id`        | `ai:model:query`  |
-| 新增配置                      | `POST /ai/models`           | `ai:model:add`    |
-| 修改配置或更换密钥            | `PUT /ai/models/:id`        | `ai:model:update` |
-| 启停配置                      | `PUT /ai/models/:id/status` | `ai:model:update` |
-| 删除配置                      | `DELETE /ai/models/:id`     | `ai:model:delete` |
-| 测试已保存的连接              | `POST /ai/models/:id/test`  | `ai:model:test`   |
-
-页面已放在 `vivy-react/src/pages/ai/model/index.tsx`，API 和类型位于 `src/apis/ai/model/`。复用现有岗位管理的 ProTable、DrawerForm、`useRequest`、DictTag 和权限按钮，已接入模块、菜单组件映射、按钮权限、`types/access.d.ts` 及独立 AI SQL。复制表单仅带入非敏感配置，密钥重新输入。
-
-聊天选模用 Ant Design 的 Select/Dropdown 放入 Ant Design X Sender 的扩展区域，沿用会话级 `modelId`。这部分是普通模型目录请求和输入参数，与消息 Provider/parts 渲染分别衔接；后端由 Agent 模块读取模型连接信息、构造 DeepAgents 使用的 SDK 实例。
-
-连接测试已在服务端读取已保存配置，允许测试停用模型，测试服务直接创建三种 SDK 实例并使用固定小型请求验证流式回复或工具调用；最多 30 秒、256 Token、温度 0、不重试，返回耗时、结果和分类错误，不回传请求头或凭据。参考项目没有实际测试实现，供应商实际模型的能力与用量仍需配置后确认。
-
-### 密钥存储、更新和日志
-
-1. 按用户要求，接口密钥以明文保存到 `secret_key`，模型模块只负责连接配置。
-2. 创建时要求有效密钥；修改时省略 `secretKey` 或传 `null` 表示保留，提供非空新值表示替换，空字符串拒绝。编辑抽屉密钥框留空，提交时剔除空输入；不把“已配置”的展示文字当成真实密钥提交。
-3. 密钥字段设置 TypeORM `select: false`，同时用明确的列表/详情白名单输出。服务端调用方显式读取密钥；聊天目录、消息和日志只使用所需展示字段。
-4. 当前 `LogInterceptor` 会直接序列化 `request.body`。包含密钥的新增/修改接口需要将 `@Log` 的 `isSaveRequestData` 设为 `false`，保留操作人、动作和结果；模型测试错误与 Provider 日志也经过脱敏。
-
-上述要求已落地。另增加模型 Controller 校验异常过滤器，避免现有全局校验过滤器记录原始请求体；测试日志同时禁用响应内容记录。
-
-### 调用方构造模型与选模
-
-模型模块通过 `ModelService.find(modelId)` 提供基础连接信息。连接测试在自己的私有方法中构造 SDK 实例，后续 Agent 模块自行设置参数并创建传给 `createDeepAgent` 的模型。参考适配器的地址映射仍可复用：
-
-| 参考适配器      | 当前配置                                                                | Vivy 处理                                                                              |
-| --------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `ChatOpenAI`    | `configuration.baseURL`、`useResponsesApi: false`、`streamUsage: false` | 可从 Chat Completions 兼容模式开始，接入企业网关或通义等兼容服务时逐项验证工具与流能力 |
-| `ChatDeepSeek`  | `configuration.baseURL`、`streamUsage: false`                           | 保留原生适配器；验证所选模型的工具调用和历史 reasoning 兼容性                          |
-| `ChatAnthropic` | `anthropicApiUrl`                                                       | 保留独立的地址映射，输出上限由调用方设置                                               |
-
-三者使用模型配置中的 `modelCode/secretKey/baseUrl`，温度、输出上限、请求超时及重试由各调用方设置。模型表不保存调用参数。`streamUsage: false` 属于参考实现的兼容设置，PoC 确认实际用量事件；未返回用量时记录未知，不能当成零成本。
-
-当前已实现按 ID 读取连接信息和启用模型目录。以下 Run、会话与历史语义在下一步由 Agent/Run 模块实现：
-
-1. **新 Run 读取当前配置**：服务端根据 `modelId` 检查状态、允许范围和能力，再固定本次执行配置。前端只提交模型 ID；流式回复期间切换选项影响下一轮，不修改当前模型实例。
-2. **记录本次调用**：Run 保存模型 ID、Provider、来源、模型名称/标识和实际调用参数。参考 Run 当前只关联 `modelAgentId`，模型删除时 `SET NULL`；由 Run 记录本次使用的信息，用于追溯，密钥只用于服务端调用。
-3. **保留幂等回放与业务重试差异**：同一请求回放原 Run，不因模型后来停用而再次读取配置或调用模型；用户重试创建新 Run，采用当前选中的有效模型，并保留旧尝试、原输入和成功 checkpoint 起点。
-4. **选模按会话隔离**：复用目录请求去重与旧响应失效逻辑；创建/连接阶段锁定选项，流式阶段可为下一轮选择。恢复时优先有效的会话选择、最近 Run 模型、Agent 默认模型；参考实现最后回退到目录第一项，Vivy 改为明确配置默认模型。无可用模型时展示提示并禁止发送。
-5. **保留历史兼容适配**：借鉴 `adaptAgentModelHistory()`，已知不同 Provider 的助手消息仅在本次请求副本中保留文本和标准工具调用，去除专有 thinking 签名等字段；同 Provider 和没有来源元数据的历史当前保持原样。保留 checkpoint、工具关联、规划与工作文件；新增兼容网关时验证来源元数据和同适配器下不同服务的兼容性。
-6. **启停、删除与运行解耦**：Agent 在新 Run 开始时检查模型状态，已启动 Run 使用自己的模型实例，停止走 Run 取消接口。引入模型引用后再检查删除限制；历史记录保留本次调用信息，不级联删除会话或消息。
-
-后台 Worker、审批恢复阶段由执行入口读取所需连接信息；队列传递 Run ID。
-
-### 迁移顺序与验证内容
-
-1. 已完成基础模型连接表、管理 DTO/API 和权限菜单，接入 ProTable/DrawerForm；可选目录和服务端连接读取共用模型服务。
-2. 已完成三种适配器的连接测试；实际聊天参数和 SDK 实例由后续 Agent 模块设计。
-3. 下一步接入 Ant Design X 的会话选模、Agent/Run 调用组装、调用记录、业务重试和跨 Provider 历史适配。
-4. 随知识库阶段补充 Embedding/Rerank 配置和索引绑定，再按连接复用、组织分配、配额等实际需求扩展。
-
-如果后续需要导入参考项目已有配置数据，按上述字段映射导入，密钥重新填写；既有 ID 保留或建立映射。本轮只参考其源码设计，未读取或导出该项目的实际配置、凭据和业务数据。
-
-落地时重点验证：管理列表/详情/日志不会泄露凭据；修改保留或替换密钥的语义；停用与删除阻止新运行但不破坏回放；三类 Provider 的流式工具调用与用量；换模、重试、历史工具链接与工作文件保留；会话切换时选模隔离；默认模型失效和无可用模型；旧 Run 的模型快照。参考 `runtime/model.test.ts` 已有历史适配用例，但本次没有运行这些测试或真实模型调用。
-
-## 拟议模块、数据与协议
-
-初期放在系统应用内部，按功能模块组织：
-
-```text
-vivy-modules/vivy-system/src/modules/ai/
-  model/          模型连接配置与连接测试
-  agent/          Agent 定义、运行组装与 Skills 配置
-  conversation/   会话与消息
-  run/            运行、幂等、取消、审批与恢复
-  tool/           工具定义、授权及执行入口
-  knowledge/      知识库、文档、切片与检索
-  skill/          业务技能目录、版本与发布
-  mcp/            MCP Provider 与外部工具接入
-
-vivy-react/src/pages/ai/       聊天工作台与管理页面
-vivy-react/src/apis/ai/        API、模型与流式适配
-```
-
-新增依赖放入实际使用的 workspace 包。多个应用确实需要共享时，再抽取公共契约或适配包。
-
-第一阶段业务实体至少包括 AiModel、Conversation、Message、Run；Agent 定义、工具调用记录、知识库、Document、Chunk、Skill、MCP 配置和 Approval 按阶段增加。新增 Agent 资源 ID 可以评估 UUID，系统用户/部门 ID 与当前契约及 [BIGINT ID 评估](./bigint-id-review.md) 对齐，不在本任务中启动全仓 ID 迁移。
-
-优先沿用参考实现的业务事件语义：
-
-| 事件              | 含义                                                       |
-| ----------------- | ---------------------------------------------------------- |
-| `run.started`     | 已提交的 Run、用户消息和助手占位，客户端确认本轮启动       |
-| `message.delta`   | 指定 messageId/partId 的正文增量                           |
-| `reasoning.delta` | 可选的模型公开 reasoning 增量；不生成补充推理文本          |
-| `message.part`    | 工具、规划、子任务等完整内容段快照                         |
-| `run.finished`    | 已提交数据库的 Run、完整消息和会话，包含成功/失败/取消状态 |
-
-RAG 引用、文件、图表和审批通过显式类型扩展 parts/事件并进行 Schema 校验；后续后台订阅再增加事件 ID、游标和协议版本。断开网络不视为成功终态，客户端取消请求与服务端取消 Run 分别设计。
-
-管理 CRUD 沿用 `AjaxResult`；聊天使用独立 SSE 协议；MCP 使用协议规定的结果和错误。前端 X SDK、Nest 流式入口与 MCP 异常适配分别核对，不能把 HTTP 200 的业务错误当作调用成功。
-
-## 企业级接入要求
-
-- **统一身份与授权**：HTTP、MCP、后台 Worker 使用服务端确定的执行身份。现有权限守卫读取 handler 元数据；Agent 直接调用 Service 需要显式授权，Nest MCP 的执行上下文也需要适配当前守卫、CLS/SecurityContext、管道和异常过滤器。
-- **实际数据范围**：列表、统计、详情、导出和写操作分别验证；RAG、引用下载、聊天历史、记忆和缓存都按所属用户与授权范围隔离。
-- **本次运行上下文**：Agent/Run 模块记录本轮目标、模型与调用参数，页面切换不改变当前 Run。工具执行、审批恢复时仍重新核验当前访问权限。
-- **可恢复状态**：请求幂等、会话互斥、部分结果保存、旧执行器写入限制、取消竞态、checkpoint 确认和终态事务进入第一版设计。
-- **写入与审批**：明确审批状态、目标参数、审批人、有效期、续跑接口和写入幂等；工具重试或恢复需要考虑真实业务副作用。
-- **运行治理**：设置步数、时间、并发和 Token/成本预算；保留 Run、工具、模型版本、用量和错误类型。日志、工具参数与 artifact 按字段控制脱敏、大小和保留期限，模型凭据留在后端。
-- **效果评估**：从第一阶段建立允许/拒绝路径和固定任务样例，逐步验证工具选择、统计准确性、引用与检索质量、成功率、延迟和成本。
-
-## 分阶段待办与第一版验收
-
-### 已完成的记录与调研
-
-- [x] 记录四项主要功能、学习目标与各阶段实现状态。
-- [x] 核对本项目基础模块、依赖、权限与数据范围接入点。
-- [x] 核对官方 Nest MCP、LangChain/LangGraph/DeepAgents 和 Ant Design X。
-- [x] 阅读 canvas-agent 核心代码，整理已有能力、缺口、可复用设计和迁移差异。
-- [x] 对照 X SDK 类型与 Bubble 接口，记录参考消息、parts、Run 和 SSE 的映射及适配边界。
-- [x] 阅读参考模型配置全链路，记录字段、Provider 工厂、密钥处理、会话选模、配置快照及迁移顺序。
-
-### 第一步：模型管理与连接测试
-
-- [x] 新增独立 AI 根菜单（AI管理 → 模型管理 + 6 个权限按钮）、`ai_model` 表与增量菜单脚本。
-- [x] 接入模型管理 CRUD、搜索/分页、启停、复制、脱敏目录和前后端权限。
-- [x] 明文保存密钥，支持密钥保留/替换、日志与校验异常处理。
-- [x] 锁定三种适配器 SDK，模型模块仅保存连接信息，调用参数由调用方设置。
-- [x] 实现文本流/工具调用测试，验证超时、错误分类和未知用量。
-- [x] 完成本轮精简后的单元测试、隔离 MySQL HTTP 测试、重复 SQL 导入、前后端构建和类型检查。
-- [ ] 在现有环境执行 AI SQL、通过管理页面配置连接，验证真实模型与浏览器交互。
-
-### 下一步：先做技术 PoC
-
-- [ ] 继续锁定 DeepAgents、LangGraph、Ant Design X 等依赖，验证 NodeNext/ESM 与 Zod 协议构建。
-- [ ] 选定聊天模型、Embedding/Rerank 候选、checkpoint 与向量存储。
-- [ ] 在已完成模型基础上实现 Run 选模与快照闭环，验证所选真实模型的工具调用与流式兼容性。
-- [ ] 用一个只读工具验证 HTTP Agent 与 MCP 的身份、权限、数据范围和拒绝路径。
-- [ ] 验证 MCP 执行上下文、当前守卫/过滤器和 SSE 的认证及异常协议。
-- [ ] 用 X SDK 自定义 Provider 展示正文、工具状态和服务端最终快照。
-- [ ] 验证 SDK/业务消息 ID、占位去重、parts 顺序、Run 终态、业务停止和保留尝试的重试。
-- [ ] 验证幂等、停止、断流、失败重试、checkpoint 缺失及迟到写入。
-
-| 阶段                       | 交付内容                                                                                                           | 重点                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| 第一步：模型基础（已完成） | 基础模型连接配置、三种适配器连接测试、模型目录、AI 菜单与初始化 SQL                                                | 模型配置、凭据与权限基础                |
-| 1：聊天与数据工具          | 会话选模与模型快照、Ant Design X 工作台、单 Deep Agent、三个只读业务工具、Conversation/Message/Run、日志与基础恢复 | 模型调用、流式协议、授权和状态一致性    |
-| 2：知识库                  | 文件处理队列、文档与切片、权限检索、来源引用、索引更新删除                                                         | RAG、Embedding、混合检索、Rerank 和评估 |
-| 3：Skills 与 MCP           | 业务技能、固定模板任务、MCP Server/Client、组合分析                                                                | 按需加载、跨系统工具与能力复用          |
-| 4：复杂与长任务            | 审批续跑、长期记忆、规划/子 Agent、隔离沙箱、后台 Worker、订阅恢复、持续评估                                       | Human-in-the-loop、恢复与任务协作       |
-
-权限、数据隔离、幂等和基本观测从阶段 1 接入。阶段 4 是能力扩展，不表示基础控制延后实现。
-
-第一版综合验收场景：**分析近七天登录失败情况 → 查询相关制度 → 按业务 Skill 的固定模板生成报告 → 展示统计、引用和结果文件；同一组受控查询工具通过 MCP 供外部客户端调用。**
-
-预期范围为一个 Agent、三个只读业务工具、一个知识库、一项报告 Skill 和 MCP Server；审批、脚本沙箱、后台持续运行及跨会话记忆按后续阶段推进。
-
-后续继续开发前，优先读取本文、参考模块的 `README.md`/`architecture.md` 与 `runtime/agent.ts`、`runtime/model.ts`、`runtime/checkpointer.ts`、`runtime/protocol.ts`、`services/models.ts`、`services/stream.ts`、`services/runs/`、`schemas.ts`、`state.ts`、`actions/stream.ts`、`stores/agent-session-store.ts`；模型管理还需读取参考仓库的 `src/db/schemas/model.ts` 和 `src/features/admin/model-agents/`。
-
-## 资料与项目约定
-
-- [Nest 官方 MCP 仓库](https://github.com/nestjs/mcp)与 [MCP 文档](https://docs.nestjs.com/mcp/overview)
-- [官方 MCP TypeScript SDK v2](https://ts.sdk.modelcontextprotocol.io/v2/)与 [MCP 授权规范](https://modelcontextprotocol.io/specification/latest/basic/authorization)
-- [LangChain / LangGraph / DeepAgents 的关系](https://docs.langchain.com/oss/javascript/concepts/products)
-- [DeepAgents SDK](https://docs.langchain.com/oss/javascript/deepagents/overview)、[Skills](https://docs.langchain.com/oss/javascript/deepagents/skills)、[Agent Skills 规范](https://agentskills.io/specification)
-- [LangGraph checkpointers](https://docs.langchain.com/oss/javascript/langgraph/checkpointers)与 [RedisSaver 要求](https://github.com/langchain-ai/langgraphjs/tree/main/libs/checkpoint-redis)
-- [用户提供的 Ant Design X 站点](https://ant-design-x.antgroup.com/index-cn)、[组件总览](https://ant-design-x.antgroup.com/components/overview-cn)、[自定义 Chat Provider](https://ant-design-x.antgroup.com/x-sdks/chat-provider-custom-cn)、[XRequest](https://ant-design-x.antgroup.com/x-sdks/x-request-cn)
-- [useXChat 的消息与状态接口](https://ant-design-x.antgroup.com/x-sdks/use-x-chat-cn)、[Bubble 的自定义内容与列表接口](https://ant-design-x.antgroup.com/components/bubble-cn)
-- 项目 [本地开发](../development.md)、[系统权限](../back/common/security.md)、[数据权限](../back/common/datascope.md)、[异步上下文](../back/common/context.md)、[文件上传](../back/business/upload.md)
-
-此文档是可继续更新的工作记录。实施后同步勾选待办、记录实际锁定版本、最终存储选择、验证命令与结果，避免将调研建议或参考项目能力写成 Vivy 已完成能力。
+后续实施同步记录实际版本、schema/DDL、运行验证和已完成项。参考源码、历史成绩和方案选择保持各自状态，完整聊天验收通过后才标记聊天完成。

@@ -16,6 +16,9 @@
     "@ant-design/cssinjs": "2.1.2",
     "@ant-design/icons": "^6.3.4",
     "@ant-design/pro-components": "3.1.15-9",
+    "@ant-design/x": "2.10.0",
+    "@ant-design/x-markdown": "2.10.0",
+    "@ant-design/x-sdk": "2.10.0",
     "@iconify-json/ant-design": "^1.2.9",
     "@iconify-json/ion": "^1.2.8",
     "@umijs/max": "^4.7.37",
@@ -35,7 +38,8 @@
     "react": "^19.3.1",
     "react-cropper": "^2.3.3",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.6"
+    "react-router-dom": "^7.18.6",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/webpack": "^4.3.5",

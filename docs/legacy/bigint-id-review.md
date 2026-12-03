@@ -173,7 +173,7 @@ mysql2 对小自增 ID 的插入结果仍可能返回 number，即使开启 `big
 
 ## 数据库字段清单
 
-[初始化 SQL](../sql/vivy-nest-admin.sql)涉及 18 个 BIGINT 表，26 个 ID 列和 1 个数量列：
+[初始化 SQL](../sql/mysql/vivy-nest-admin.sql)涉及 18 个 BIGINT 表，26 个 ID 列和 1 个数量列：
 
 | 表              | BIGINT ID 列           | 其他 BIGINT 列                      |
 | --------------- | ---------------------- | ----------------------------------- |

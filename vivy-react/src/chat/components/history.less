@@ -1,0 +1,178 @@
+.chat-history {
+  width: min(360px, 80vw);
+}
+
+.chat-history-heading {
+  margin: 2px 2px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chat-history-tools {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.chat-history-tools .ant-input-affix-wrapper {
+  border-radius: 8px;
+}
+
+.chat-history-tools .ant-btn {
+  flex-shrink: 0;
+  color: var(--chat-history-muted);
+  border-radius: 8px;
+}
+
+.chat-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 340px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.chat-history-row {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.chat-history-row:hover,
+.chat-history-row:focus-within {
+  background: var(--chat-history-hover);
+}
+
+.chat-history-row.selected {
+  background: var(--chat-history-selected);
+}
+
+.chat-history-title.ant-btn {
+  position: absolute;
+  inset: 0;
+  justify-content: flex-start;
+  width: 100%;
+  height: 100%;
+  padding: 0 74px 0 10px;
+  font-size: 13px;
+  text-align: left;
+  border-radius: inherit;
+}
+
+.chat-history-title.ant-btn:not(:disabled):hover,
+.chat-history-title.ant-btn:not(:disabled):active {
+  background: transparent;
+}
+
+.chat-history-title.ant-btn:focus-visible {
+  outline: 2px solid var(--chat-history-focus);
+  outline-offset: -2px;
+}
+
+.chat-history-title > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-history-meta {
+  position: absolute;
+  top: 0;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 56px;
+  height: 100%;
+  pointer-events: none;
+}
+
+.chat-history-date {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--chat-history-muted);
+}
+
+.chat-history-actions {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-content: flex-end;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.chat-history-row:hover .chat-history-date,
+.chat-history-row:focus-within .chat-history-date {
+  visibility: hidden;
+}
+
+.chat-history-row:hover .chat-history-actions,
+.chat-history-row:focus-within .chat-history-actions {
+  pointer-events: auto;
+  opacity: 1;
+}
+
+.chat-history-action.ant-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  color: var(--chat-history-muted);
+  border-radius: 6px;
+}
+
+.chat-history-action.ant-btn-color-dangerous {
+  color: var(--chat-history-error);
+}
+
+.chat-history-row.editing {
+  padding: 3px;
+}
+
+.chat-history-edit {
+  flex: 1;
+  min-width: 0;
+}
+
+.chat-history-edit .ant-input-affix-wrapper {
+  min-height: 34px;
+  padding: 3px 6px 3px 8px;
+  font-size: 13px;
+  background: var(--chat-history-bg);
+  border-radius: 7px;
+}
+
+.chat-history-edit .ant-input-suffix {
+  margin-left: 6px;
+}
+
+.chat-history-edit .ant-btn {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--chat-history-muted);
+  border-radius: 5px;
+}
+
+@media (pointer: coarse) {
+  .chat-history-date {
+    visibility: hidden;
+  }
+
+  .chat-history-actions {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}

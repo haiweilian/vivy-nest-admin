@@ -4,6 +4,7 @@ import { history } from '@umijs/max'
 import type { RuntimeConfig, RunTimeLayoutConfig, RequestConfig, RequestOptions } from '@umijs/max'
 import { Tooltip } from 'antd'
 import { getUserInfo, getUserRouters } from '@/apis/auth/login'
+import ChatWidget from '@/chat'
 import { App, Modal, Message } from '@/components/App'
 import { PageEnum } from '@/enums/pageEnum'
 import { AvatarName, AvatarDropdown } from '@/layouts/default'
@@ -128,9 +129,16 @@ export const layout: RunTimeLayoutConfig = ({ initialState, setInitialState }) =
       ]
     },
     childrenRender: (children) => {
-      return <App>{children}</App>
+      return (
+        <App>
+          {children}
+          {user ? <ChatWidget key={user.userId} /> : null}
+        </App>
+      )
     },
     ...initialState?.settings,
+    breakpoint: false,
+    defaultCollapsed: true,
   }
 }
 

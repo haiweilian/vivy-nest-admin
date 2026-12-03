@@ -8,7 +8,7 @@
     <img src="https://img.shields.io/badge/Vivy-v0.0.1-green">
   </a>
   <a href="https://github.com/nestjs/nest">
-    <img src="https://img.shields.io/badge/Nest-v11.x-green">
+    <img src="https://img.shields.io/badge/Nest-v12.x-green">
   </a>
   <a href="https://github.com/facebook/react">
     <img src="https://img.shields.io/badge/React-v19.x-green">

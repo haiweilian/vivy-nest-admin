@@ -7,6 +7,12 @@ import defaultSettings from './setting'
 
 export default defineConfig({
   npmClient: 'pnpm',
+  mfsu: {
+    shared: {
+      react: { singleton: true, requiredVersion: false },
+      'react-dom': { singleton: true, requiredVersion: false },
+    },
+  },
   jsMinifier: 'terser',
   esbuildMinifyIIFE: true,
   /**

@@ -29,6 +29,7 @@
 | `nestjs-best-practices`       | 编写、审查或重构 NestJS 模块、依赖注入、接口、数据库和认证代码 | [SKILL.md](.agents/skills/nestjs-best-practices/SKILL.md)       |
 | `vercel-react-best-practices` | 编写、审查或优化 React 组件、请求、渲染和包体积                | [SKILL.md](.agents/skills/vercel-react-best-practices/SKILL.md) |
 | `web-design-guidelines`       | UI 审查、可访问性、表单交互和用户体验检查                      | [SKILL.md](.agents/skills/web-design-guidelines/SKILL.md)       |
+| `ant-design-x`                | Ant Design X 会话状态、请求、组件与渲染                        | [目录](.agents/skills/ant-design-x)                             |
 
 - 技能中的通用示例需适配本仓库已有的架构、公共包和接口约定。
 - React 性能建议按 Umi Max、`useRequest`、`useModel` 和现有路由机制落地。Next.js、RSC、Server Actions 专用规则仅在实际使用相应功能时适用。
