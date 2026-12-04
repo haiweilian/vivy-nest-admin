@@ -1,7 +1,9 @@
 import type { ProtocolEvent } from '@langchain/langgraph/stream'
 import { describe, expect, it } from 'vitest'
 import type { AgentStreamEvent } from '../schemas.js'
+import { askUserTool } from '../tools/ask-user.js'
 
+import { collectToolLabels } from './helpers.js'
 import { AgentProtocol } from './protocol.js'
 
 const messageId = '10000000-0000-4000-8000-000000000001'
@@ -38,6 +40,32 @@ function reasoning(protocol: AgentProtocol, text: string, runId = 'model-run') {
 }
 
 describe('agent protocol adaptation', () => {
+  it('uses the display labels of built-in, local and MCP tools in tool events', () => {
+    const protocol = new AgentProtocol(messageId, () => {})
+    protocol.setToolLabels(
+      collectToolLabels([
+        askUserTool,
+        { name: 'system_reports', metadata: { title: ' 查询报表 ', annotations: { title: '报表' } } },
+        { name: 'system_hello', metadata: { annotations: { title: '获取系统问候' } } },
+        { name: 'external_search', metadata: { title: 'Search' } },
+      ])
+    )
+
+    const labels = [
+      ['read_file', '读取工作文件'],
+      ['ask_user', '询问用户信息'],
+      ['system_reports', '查询报表'],
+      ['system_hello', '获取系统问候'],
+      ['external_search', 'external_search'],
+      ['custom', 'custom'],
+    ]
+    for (const [name] of labels) {
+      protocol.accept(event('tools', { event: 'tool-started', tool_call_id: name, tool_name: name, input: {} }))
+    }
+
+    expect(protocol.parts).toMatchObject(labels.map(([name, label]) => ({ type: 'tool', name, label })))
+  })
+
   it('continues the running status for later reasoning blocks without restarting after answer text', () => {
     const protocol = new AgentProtocol(messageId, () => {})
     reasoning(protocol, '第一块思考')

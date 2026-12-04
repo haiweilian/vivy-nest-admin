@@ -13,6 +13,7 @@ export const askUserTool = tool(
   },
   {
     name: 'ask_user',
+    metadata: { label: '询问用户信息' },
     description: '向用户询问完成任务所需的信息。可一次提出多个相关问题，用户可以选择推荐选项或自行输入。',
     schema: askUserSchema,
   }

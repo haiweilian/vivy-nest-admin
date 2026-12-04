@@ -15,6 +15,8 @@ export class InnerAuthGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
+    if (context.getType() !== 'http') return true
+
     const ctx = context.switchToHttp()
     const request = ctx.getRequest<Express>()
     const meta = this.reflector.get<{ isUser: boolean }>(INNER_AUTH_METADATA, context.getHandler())

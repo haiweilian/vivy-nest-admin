@@ -8,6 +8,8 @@ import { tap } from 'rxjs/operators'
 @Injectable()
 export class HttpStatusInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<any> {
+    if (context.getType() !== 'http') return next.handle()
+
     const req = context.switchToHttp().getRequest()
     const res = context.switchToHttp().getResponse()
     return next.handle().pipe(

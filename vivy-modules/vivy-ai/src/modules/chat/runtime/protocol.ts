@@ -5,7 +5,7 @@ import type { AgentPart, AgentRunStatus, AgentStreamEvent } from '../schemas.js'
 
 import { agentPartSchema } from '../schemas.js'
 import { askUserSchema, askUserTool } from '../tools/ask-user.js'
-import { asRecord, finishAgentParts, readToolInput, readToolResult } from './helpers.js'
+import { asRecord, collectToolLabels, finishAgentParts, readToolInput, readToolResult } from './helpers.js'
 
 type PartEvent = Extract<AgentStreamEvent, { type: 'message.delta' | 'reasoning.delta' | 'message.part' }>
 
@@ -23,18 +23,6 @@ type ModelUsage = {
   totalTokens: number
 }
 
-/** 工具名对应的页面文案。 */
-const toolLabels: Record<string, string> = {
-  write_todos: '任务规划',
-  ls: '查看工作文件',
-  read_file: '读取工作文件',
-  write_file: '创建工作文件',
-  edit_file: '编辑工作文件',
-  delete: '删除工作文件',
-  glob: '查找工作文件',
-  grep: '搜索工作内容',
-}
-
 /**
  * 把一次运行的流式事件转换为页面与业务存储共用的内容段。
  * 内容段按首次出现的位置排列，后续更新不改变顺序。
@@ -43,6 +31,7 @@ export class AgentProtocol {
   private partsById: Map<string, AgentPart>
   private messages = new Map<string, ModelMessage>()
   private usages = new Map<string, ModelUsage>()
+  private toolLabels: ReadonlyMap<string, string> = collectToolLabels([])
   private planning = false
 
   constructor(
@@ -79,6 +68,11 @@ export class AgentProtocol {
         totalTokens: Number(previous.totalTokens ?? 0),
       }
     )
+  }
+
+  /** 设置本轮工具的展示文案。 */
+  setToolLabels(labels: ReadonlyMap<string, string>) {
+    this.toolLabels = labels
   }
 
   /** 更新内容段，内容有变化时同步给页面。 */
@@ -283,7 +277,7 @@ export class AgentProtocol {
         type: 'tool',
         id,
         name,
-        label: toolLabels[name] ?? name,
+        label: this.toolLabels.get(name) ?? name,
         status: 'running',
         input,
         ...(typeof detail === 'string' ? { detail: detail.slice(0, 500) } : {}),

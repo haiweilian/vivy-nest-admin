@@ -3,6 +3,12 @@ app:
   port: 9201
   name: vivy-ai
 
+# MCP 配置
+mcp:
+  servers:
+    system:
+      url: http://127.0.0.1:9200/mcp
+
 # Logger 配置
 logger:
   appName: ${{ app.name }}

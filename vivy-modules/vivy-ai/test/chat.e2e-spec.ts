@@ -1,4 +1,6 @@
 import { readFile } from 'node:fs/promises'
+import { MCPAdapter } from '@langchain/mcp-adapters'
+import type { MCPAdapterConfig } from '@langchain/mcp-adapters'
 import { Global, Module } from '@nestjs/common'
 import type { INestApplication } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
@@ -10,9 +12,11 @@ import { ServiceExceptionFilter } from '@vivy-common/core/lib/exceptions-filters
 import { ValidationPipe } from '@vivy-common/core/lib/pipes/validation.pipe.js'
 import { AuthService } from '@vivy-common/security'
 import { RequireAuthGuard } from '@vivy-common/security/lib/guards/require-auth.guard.js'
+import type { NextFunction, Request, Response } from 'express'
 import request from 'supertest'
 import { DataSource } from 'typeorm'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { McpModule } from '../../vivy-system/src/modules/mcp/mcp.module.js'
 import { ChatStreamService } from '../src/modules/chat/chat-stream.service.js'
 import { ChatModule } from '../src/modules/chat/chat.module.js'
 import { ChatService } from '../src/modules/chat/chat.service.js'
@@ -32,6 +36,7 @@ if (url && new URL(url).pathname !== '/vivy_ai_test') throw new Error('AI_TEST_P
 
 let userId = '2'
 let permissions = ['ai:chat:use']
+let mcpServers: MCPAdapterConfig['servers'] = {}
 const identity = {
   getUserId: () => userId,
   getUserName: () => 'chat-tester',
@@ -53,7 +58,7 @@ const options = () => {
 @Module({
   providers: [
     { provide: SecurityContext, useValue: identity },
-    { provide: ConfigService, useValue: { get: options } },
+    { provide: ConfigService, useValue: { get: (key: string) => (key === 'mcp.servers' ? mcpServers : options()) } },
   ],
   exports: [SecurityContext, ConfigService],
 })
@@ -101,6 +106,7 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
     // 每个用例重新准备身份与模型，避免上一轮的权限、运行或故障影响下一轮。
     userId = '2'
     permissions = ['ai:chat:use']
+    mcpServers = {}
     provider.calls.length = 0
     await db.query('TRUNCATE ai_chat_run, ai_chat_message, ai_chat_session, ai_model')
     await db.getRepository(AiModel).save({
@@ -260,6 +266,120 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
     const next = (await send(id, '读取文件')).at(-1)!
     expect(next.type === 'run.finished' && next.run.status).toBe('completed')
     expect(JSON.stringify(next)).toContain('测试报告内容')
+  })
+
+  describe('MCP', () => {
+    let mcpApp: INestApplication
+    let mcpUrl: string
+
+    beforeAll(async () => {
+      // 启动真实的 System MCP 模块，用测试身份校验 AI 转发的请求头。
+      const module = await Test.createTestingModule({ imports: [McpModule] }).compile()
+      mcpApp = module.createNestApplication()
+      mcpApp.useLogger(false)
+      mcpApp.use('/mcp', (req: Request, res: Response, next: NextFunction) => {
+        if (req.headers.authorization !== 'Bearer fixture') {
+          res.sendStatus(401)
+          return
+        }
+        next()
+      })
+      await mcpApp.listen(0, '127.0.0.1')
+      mcpUrl = (await mcpApp.getUrl()) + '/mcp'
+      vi.stubEnv('SYSTEM_MCP_URL', undefined)
+    })
+
+    beforeEach(() => {
+      mcpServers = { system: { url: mcpUrl } }
+    })
+
+    afterAll(async () => {
+      vi.unstubAllEnvs()
+      await mcpApp?.close()
+    })
+
+    it('discovers and calls the System MCP tool with the current token', async () => {
+      const id = await session()
+      const events = await send(id, '测试 MCP 工具')
+      const final = events.at(-1)!
+      if (final.type !== 'run.finished') throw new Error('Missing final event')
+      expect(final.run.status).toBe('completed')
+      expect(provider.calls[0].tools).toContain('system_system_hello')
+      expect(events).toContainEqual(
+        expect.objectContaining({
+          type: 'message.part',
+          part: expect.objectContaining({
+            type: 'tool',
+            name: 'system_system_hello',
+            label: '获取系统问候',
+            status: 'running',
+          }),
+        })
+      )
+      const greeting = '你好，测试用户！来自 Vivy System MCP。'
+      expect(final.message.parts).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: 'tool',
+            name: 'system_system_hello',
+            label: '获取系统问候',
+            status: 'completed',
+            output: expect.stringContaining(greeting),
+          }),
+          expect.objectContaining({ type: 'text', text: expect.stringContaining(greeting) }),
+        ])
+      )
+      const history = await chat.history('2', id)
+      expect(history.messages.at(-1)?.parts).toEqual(final.message.parts)
+    })
+
+    it('uses a generic label for MCP tools without an annotated title', async () => {
+      const listTools = MCPAdapter.prototype.listTools
+      vi.spyOn(MCPAdapter.prototype, 'listTools').mockImplementationOnce(async function (this: MCPAdapter) {
+        const tools = await listTools.apply(this, [[]])
+        for (const tool of tools) tool.metadata = undefined
+        return tools
+      })
+      const id = await session()
+      const final = (await send(id, '测试 MCP 工具')).at(-1)!
+      if (final.type !== 'run.finished') throw new Error('Missing final event')
+
+      expect(final.run.status).toBe('completed')
+      expect(final.message.parts).toContainEqual(
+        expect.objectContaining({
+          type: 'tool',
+          name: 'system_system_hello',
+          label: '调用 MCP 工具',
+          status: 'completed',
+          output: expect.stringContaining('你好，测试用户！'),
+        })
+      )
+    })
+
+    it('lists and reads MCP resources and prompts through chat tools', async () => {
+      const id = await session()
+      const final = (await send(id, '测试 MCP 资源和提示词')).at(-1)!
+      if (final.type !== 'run.finished') throw new Error('Missing final event')
+      expect(final.run.status).toBe('completed')
+
+      const tools = final.message.parts.filter((part) => part.type === 'tool')
+      expect(tools).toMatchObject(
+        [
+          ['mcp_list_resources', '列出资源', 'vivy://demo/reports'],
+          ['mcp_list_resources', '列出资源', 'vivy://demo/reports/{month}'],
+          ['mcp_read_resource', '读取资源', '2026-11'],
+          ['mcp_list_prompts', '列出提示词模板', 'system_report_summary'],
+          ['mcp_get_prompt', '获取提示词模板', '总结工单报表'],
+        ].map(([name, label, output]) => ({
+          name,
+          label,
+          status: 'completed',
+          output: expect.stringContaining(output),
+        }))
+      )
+      const [report] = JSON.parse(tools[2].output!) as { text: string }[]
+      expect(JSON.parse(report.text)).toEqual({ month: '2026-11', completed: 24, open: 6 })
+    })
   })
 
   it('keeps the file on rejection and resumes the same reply after restarting the app', async () => {

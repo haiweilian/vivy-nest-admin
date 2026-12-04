@@ -1,4 +1,5 @@
 import { AIMessage, ToolMessage } from '@langchain/core/messages'
+import type { StructuredToolInterface } from '@langchain/core/tools'
 import type { BaseCheckpointSaver } from '@langchain/langgraph'
 import {
   createFilesystemMiddleware,
@@ -16,20 +17,24 @@ import type { AgentModelConfig } from './model.js'
 /** 需要用户反馈的工具。 */
 export const GATED_TOOLS = new Set<string>(['delete', askUserTool.name])
 
-/** 显式组装单一业务助手，只注册规划、工作文件与必要的上下文中间件 */
-export function createChatAgent(config: AgentModelConfig, checkpointer: BaseCheckpointSaver) {
+/** 显式组装单一业务助手及其工具和中间件。 */
+export function createChatAgent(
+  config: AgentModelConfig,
+  checkpointer: BaseCheckpointSaver,
+  tools: StructuredToolInterface[]
+) {
   const backend = new StateBackend()
 
   return createAgent({
     model: createAgentModel(config),
     checkpointer,
-    tools: [askUserTool],
+    tools,
     contextSchema: agentContextSchema,
     systemPrompt: [
       '你是Vivy后台系统的企业助手。默认使用中文和清晰的Markdown。',
       '帮助用户分析问题、拆解任务、整理方案和撰写内容。复杂任务可规划并使用工作文件，由当前助手直接完成。',
       '工作文件仅属于当前对话，不是用户电脑上的文件。',
-      '目前尚未接入业务数据库查询、知识库检索、网页浏览或外部写入工具。',
+      '业务查询、外部读取和写入以本轮可用的工具为准。',
       '没有成功的工具结果时，不能宣称查询了真实业务数据、检索了内部资料或执行了外部操作。',
       '互不依赖的读取可以在同一轮一起调用；需要用户确认或写入的操作每次只调用一个，等结果返回后再继续。',
     ].join('\n'),

@@ -18,6 +18,7 @@ import { AuthModule } from './modules/auth/auth.module.js'
 import { FileModule } from './modules/file/file.module.js'
 import { GenModule } from './modules/gen/gen.module.js'
 import { HealthModule } from './modules/health/health.module.js'
+import { McpModule } from './modules/mcp/mcp.module.js'
 import { MonitorModule } from './modules/monitor/monitor.module.js'
 import { SystemModule } from './modules/system/system.module.js'
 
@@ -83,6 +84,7 @@ import { SystemModule } from './modules/system/system.module.js'
     HealthModule,
     SystemModule,
     MonitorModule,
+    McpModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -31,6 +31,21 @@ const SLOW_DELAY_MS = 5_000
 
 /** 按用户输入决定这一轮是否发起工具调用，工具结果返回后改为输出正文 */
 function getToolCalls(prompt: string, tools: string[]): ToolCall[] {
+  if (prompt === '测试 MCP 工具' && tools.includes('system_system_hello')) {
+    return [{ name: 'system_system_hello', args: { name: '测试用户' } }]
+  }
+  if (prompt === '测试 MCP 资源和提示词' && tools.includes('mcp_list_resources')) {
+    return [
+      { name: 'mcp_list_resources', args: { server: 'system' } },
+      { name: 'mcp_list_resources', args: { server: 'system', templates: true } },
+      { name: 'mcp_read_resource', args: { server: 'system', uri: 'vivy://demo/reports/2026-11' } },
+      { name: 'mcp_list_prompts', args: { server: 'system' } },
+      {
+        name: 'mcp_get_prompt',
+        args: { server: 'system', name: 'system_report_summary', arguments: { subject: '工单' } },
+      },
+    ]
+  }
   if (prompt === '测试文件' && tools.includes('write_file')) {
     return [
       { name: 'write_todos', args: { todos: [{ content: '保存工作文件', status: 'completed' }] } },

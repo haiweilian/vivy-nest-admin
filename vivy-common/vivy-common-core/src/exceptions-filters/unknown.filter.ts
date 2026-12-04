@@ -19,6 +19,8 @@ export class UnknownExceptionFilter implements ExceptionFilter {
   private logger = new Logger(UnknownExceptionFilter.name)
 
   catch(exception: Error, host: ArgumentsHost) {
+    if (host.getType() !== 'http') throw exception
+
     const ctx = host.switchToHttp()
     const request = ctx.getRequest<Request>()
     const response = ctx.getResponse<Response>()

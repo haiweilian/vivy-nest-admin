@@ -5,7 +5,21 @@ type AgentToolPart = Extract<AgentPart, { type: 'tool' }>
 
 type ToolResult = Pick<AgentToolPart, 'output' | 'artifact'> & { failed: boolean }
 
+type ToolLabelSource = { name: string; metadata?: Record<string, unknown> }
+
 const MAX_TOOL_OUTPUT_CHARS = 16_000
+
+/** 中间件提供的内置工具展示文案。 */
+const builtinToolLabels: Record<string, string> = {
+  write_todos: '任务规划',
+  ls: '查看工作文件',
+  read_file: '读取工作文件',
+  write_file: '创建工作文件',
+  edit_file: '编辑工作文件',
+  delete: '删除工作文件',
+  glob: '查找工作文件',
+  grep: '搜索工作内容',
+}
 
 /** 只将对象内容交给框架事件读取逻辑，其他值按空记录处理。 */
 export function asRecord(value: unknown): Record<string, unknown> {
@@ -113,4 +127,19 @@ export function finishAgentParts(
 /** 找出当前等待用户反馈的内容段，审批与询问互斥，同一时刻最多一个。 */
 export function pendingInteraction(parts: AgentPart[]) {
   return parts.find((part) => (part.type === 'approval' || part.type === 'question') && part.status === 'waiting')
+}
+
+/** 以实际调用名汇总内置、本地和 MCP 工具的中文展示文案。 */
+export function collectToolLabels(tools: readonly ToolLabelSource[]) {
+  const labels = new Map(Object.entries(builtinToolLabels))
+  for (const { name, metadata } of tools) {
+    const candidates = [metadata?.label, metadata?.title, asRecord(metadata?.annotations).title]
+    const label = candidates.find(
+      (value): value is string => typeof value === 'string' && /\p{Script=Han}/u.test(value)
+    )
+    if (label) {
+      labels.set(name, label.trim())
+    }
+  }
+  return labels
 }

@@ -14,6 +14,8 @@ export class ServiceExceptionFilter implements ExceptionFilter {
   private logger = new Logger(ServiceExceptionFilter.name)
 
   catch(exception: ServiceException, host: ArgumentsHost) {
+    if (host.getType() !== 'http') throw exception
+
     const ctx = host.switchToHttp()
     const request = ctx.getRequest<Request>()
     const response = ctx.getResponse<Response>()

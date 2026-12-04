@@ -20,6 +20,8 @@ export class AuthGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    if (context.getType() !== 'http') return true
+
     const ctx = context.switchToHttp()
     const request = ctx.getRequest<Request>()
 
