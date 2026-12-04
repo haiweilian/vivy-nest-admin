@@ -15,13 +15,11 @@ export default function Execution({ parts, running }: { parts: AgentPart[]; runn
 
   const plan = parts.find((part): part is AgentTodosPart => part.type === 'todos' && part.items.length > 0)
   const planCompleted = plan ? plan.items.filter((item) => item.status === 'completed').length : 0
-
   const reasoning = parts.some((part) => part.type === 'reasoning' && (part.text.trim() || part.status === 'running'))
-
   const toolsCount = parts.filter((part) => part.type === 'tool' && part.name !== 'write_todos').length
   const interactionCount = parts.filter((part) => part.type === 'approval' || part.type === 'question').length
 
-  if (!plan && !toolsCount && !interactionCount && !reasoning) return null
+  if (!plan && !reasoning && !toolsCount && !interactionCount) return null
 
   const executing =
     running &&
