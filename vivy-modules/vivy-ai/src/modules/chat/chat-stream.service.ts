@@ -1,6 +1,8 @@
 import { HumanMessage } from '@langchain/core/messages'
+import { Command } from '@langchain/langgraph'
 import { Injectable, Logger } from '@nestjs/common'
 import type { Response } from 'express'
+import { isToolApprovalInterrupt } from 'langchain'
 import { DataSource } from 'typeorm'
 import { ChatCheckpointService } from './chat-checkpoint.service.js'
 import type { PreparedChatRun } from './chat.service.js'
@@ -59,54 +61,72 @@ export class ChatStreamService {
     await repository.save(message)
   }
 
-  /** 保存终态和完整回复，成功时更新会话检查点 */
+  /** 保存本次执行的结束快照，完整回复成功时更新会话检查点 */
   async finish(
-    id: string,
+    current: AiChatRun,
     status: Exclude<AgentRunStatus, 'running'>,
     error: string | null,
     checkpointId: string | null,
     parts: AgentPart[],
-    usage?: unknown
+    usage?: unknown,
+    interrupt?: NonNullable<AiChatRun['interrupt']>
   ) {
     return this.dataSource.transaction(async (manager) => {
-      // 运行、助手消息、会话三张表必须在同一事务里一起收敛。
-      const run = await manager.findOneByOrFail(AiChatRun, { id })
+      // 与用户提交和停止共用会话锁，防止交叉写入运行和消息状态。
+      const session = await manager.findOneOrFail(AiChatSession, {
+        where: { id: current.sessionId },
+        lock: { mode: 'pessimistic_write' },
+      })
+      const run = await manager.findOneByOrFail(AiChatRun, { id: current.id })
       const message = await manager.findOneByOrFail(AiChatMessage, { id: run.assistantMessageId })
-      const session = await manager.findOneByOrFail(AiChatSession, { id: run.sessionId })
 
-      // 运行：状态、结束时间、错误与用量一次定终态。
+      const now = new Date().toISOString()
+      if (interrupt && run.cancelRequestedAt) {
+        status = 'cancelled'
+        error = null
+        interrupt = undefined
+      }
+
       run.status = status
-      run.finishedAt = new Date().toISOString()
+      run.finishedAt = now
       run.error = error
       run.usage = usage || null
 
       // 消息：收尾仍在执行的步骤，成功落 complete，失败和停止保留对应状态。
-      message.parts = finishAgentParts(parts, status)
+      message.parts = finishAgentParts(parts, status, now)
       message.status = status === 'completed' ? 'complete' : status
       message.error = error
 
-      // 会话：只有成功才前进检查点，失败和停止保留最近成功起点。
-      if (status === 'completed') session.checkpointId = checkpointId
-      session.lastMessageAt = run.finishedAt
+      // 会话：回复完整结束后前进检查点，中断时保留最近成功起点。
+      if (status === 'completed' && !interrupt) session.checkpointId = checkpointId
+      session.lastMessageAt = now
 
-      await manager.save(run)
       await manager.save(message)
       await manager.save(session)
-      return { run, message, session }
+      const { interrupt: _, ...result } = await manager.save(AiChatRun, {
+        ...run,
+        interrupt: interrupt ?? null,
+      })
+      return { run: result, message, session }
     })
   }
 
   /** 执行一条运行，广播事件并保存结果 */
   async send(prepared: PreparedChatRun, response: Response) {
-    // 本轮运行标识。
-    const id = prepared.run.id
+    const { interrupt: _, ...run } = prepared.run
+    const { id } = run
 
     // 本轮的中止器，停止与宽限超时都通过它中断执行。
     const controller = new AbortController()
     const signal = controller.signal
 
     // 协议实例绑定助手消息，本轮所有内容段都写到这条消息上。
-    const protocol = new AgentProtocol(prepared.assistantMessage.id, (event) => this.publish(id, event))
+    const protocol = new AgentProtocol(
+      prepared.assistantMessage.id,
+      (event) => this.publish(id, event),
+      prepared.assistantMessage.parts,
+      prepared.run.usage
+    )
 
     const channel: RunChannel = {
       id,
@@ -114,7 +134,7 @@ export class ChatStreamService {
       protocol,
       started: {
         type: 'run.started',
-        run: prepared.run,
+        run,
         userMessage: prepared.userMessage,
         assistantMessage: prepared.assistantMessage,
       },
@@ -133,12 +153,19 @@ export class ChatStreamService {
     }, 15_000)
 
     try {
-      let status: 'completed' | 'failed' | 'cancelled' = 'completed'
+      let status: Exclude<AgentRunStatus, 'running'> = 'completed'
       let error: string | null = null
       let checkpointId: string | null = null
+      let interrupt: NonNullable<AiChatRun['interrupt']> | undefined
+      let interruptPart: AgentPart | undefined
 
       try {
-        checkpointId = await this.stream(prepared, signal, protocol)
+        const result = await this.stream(prepared, signal, protocol)
+        checkpointId = result.checkpointId
+        if (result.interrupt) {
+          interruptPart = protocol.interrupt(result.interrupt.value)
+          interrupt = { checkpointId, interruptId: result.interrupt.id }
+        }
       } catch (cause) {
         // 中止一律按取消收尾，不写错误文案。
         if (signal.aborted) {
@@ -158,14 +185,22 @@ export class ChatStreamService {
       }
 
       protocol.finish(status)
-      const result = await this.finish(id, status, error, checkpointId, protocol.parts, protocol.usage)
-      this.publish(id, { type: 'run.finished', ...result })
+      const result = await this.finish(
+        prepared.run,
+        status,
+        error,
+        checkpointId,
+        interruptPart ? [...protocol.parts, interruptPart] : protocol.parts,
+        protocol.usage,
+        interrupt
+      )
+      for (const subscriber of channel.subscribers) this.write(subscriber, { type: 'run.finished', ...result })
     } catch {
       for (const subscriber of channel.subscribers) subscriber.destroy()
       this.logger.error({ message: '运行记录保存失败', runId: id })
     } finally {
       clearInterval(heartbeat)
-      this.channels.delete(id)
+      if (this.channels.get(id) === channel) this.channels.delete(id)
       if (channel.timer) clearTimeout(channel.timer)
       for (const subscriber of channel.subscribers) {
         if (!subscriber.destroyed && !subscriber.writableEnded) subscriber.end()
@@ -174,7 +209,7 @@ export class ChatStreamService {
     }
   }
 
-  /** 给运行挂一条新连接；已结束的运行直接回放终态 */
+  /** 给运行挂一条新连接；已结束的执行直接回放快照 */
   async subscribe(id: string, response: Response) {
     const channel = this.channels.get(id)
 
@@ -246,7 +281,7 @@ export class ChatStreamService {
     channel.timer.unref()
   }
 
-  /** 读取已结束运行的终态；仍在运行则返回空，由调用方按无法回放处理 */
+  /** 读取结束快照；仍在运行则返回空 */
   private async replay(id: string): Promise<AgentStreamEvent | null> {
     const run = await this.dataSource.getRepository(AiChatRun).findOneBy({ id })
     if (!run || run.status === 'running') return null
@@ -258,16 +293,16 @@ export class ChatStreamService {
     return { type: 'run.finished', run, message, session }
   }
 
-  /** 从最近成功检查点执行本轮输入，统一转换框架事件 */
+  /** 从成功检查点执行新输入，或从中断现场继续同一轮 */
   private async stream(prepared: PreparedChatRun, signal: AbortSignal, protocol: AgentProtocol) {
-    const { run, userMessage, modelConfig } = prepared
+    const { run, userMessage, modelConfig, interaction } = prepared
 
     // 取检查点服务，本轮执行状态都写在会话对应的线程下。
     const saver = await this.checkpoints.get()
     signal.throwIfAborted()
 
     // 失败和停止的尝试不作为下一轮起点，没有成功检查点时从空线程开始。
-    if (!run.baseCheckpointId) await saver.deleteThread(run.sessionId)
+    if (!interaction && !run.baseCheckpointId) await saver.deleteThread(run.sessionId)
 
     // 使用准备阶段冻结的模型配置，与执行期间改配置无关。
     const agent = createChatAgent(modelConfig, saver)
@@ -278,13 +313,23 @@ export class ChatStreamService {
       .map((part) => part.text)
       .join('\n')
 
-    // 有起点检查点就续跑，没有则新建线程；signal 让取消能中断模型调用。
-    const input = { messages: [new HumanMessage({ id: userMessage.id, content: text })] }
+    // 默认从成功检查点开始，没有则新建线程。
+    let startCheckpoint = run.baseCheckpointId
+    let input: { messages: HumanMessage[] } | Command = {
+      messages: [new HumanMessage({ id: userMessage.id, content: text })],
+    }
+
+    // 用户提交反馈后，从中断现场恢复工具调用。
+    if (interaction) {
+      startCheckpoint = interaction.checkpointId
+      input = new Command({ resume: { [interaction.interruptId]: interaction.decision } })
+    }
+
     const stream = await agent.streamEvents(input as unknown as Parameters<typeof agent.streamEvents>[0], {
       version: 'v3',
       configurable: {
         thread_id: run.sessionId,
-        ...(run.baseCheckpointId ? { checkpoint_id: run.baseCheckpointId } : {}),
+        ...(startCheckpoint ? { checkpoint_id: startCheckpoint } : {}),
       },
       context: run.context,
       signal,
@@ -320,7 +365,12 @@ export class ChatStreamService {
     signal.throwIfAborted()
 
     // 没有新检查点说明本轮不能作为下一轮起点，按失败处理。
-    if (!checkpointId) throw new Error('Missing final checkpoint')
-    return checkpointId
+    if (!checkpointId) throw new Error('未找到本轮运行的最终检查点')
+    if (!stream.interrupted) return { checkpointId }
+    if (stream.interrupts.length !== 1) throw new Error('需要审批的工具调用数量应为一个')
+    const { interruptId, payload } = stream.interrupts[0]
+    const interrupt = { id: interruptId, value: payload }
+    if (!isToolApprovalInterrupt(interrupt)) throw new Error('无法识别工具中断')
+    return { checkpointId, interrupt }
   }
 }

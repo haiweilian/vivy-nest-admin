@@ -5,7 +5,13 @@ import { RequirePermissions } from '@vivy-common/security'
 import type { Response } from 'express'
 import { ChatStreamService } from './chat-stream.service.js'
 import { ChatService } from './chat.service.js'
-import { CreateChatRunDto, ListChatSessionDto, RetryChatRunDto, UpdateChatSessionDto } from './dto/chat.dto.js'
+import {
+  CreateChatRunDto,
+  ListChatSessionDto,
+  RespondChatRunDto,
+  RetryChatRunDto,
+  UpdateChatSessionDto,
+} from './dto/chat.dto.js'
 
 /** AI聊天，所有入口使用系统签发的登录态与会话属主校验 */
 @Controller('ai/chat')
@@ -96,11 +102,24 @@ export class ChatController {
     return AjaxResult.success(run)
   }
 
-  /** 接上已有运行，先补快照再接增量；已收尾的回放终态 */
+  /** 接上已有运行，先补快照再接增量；中断或已结束时回放快照 */
   @Post('sessions/:id/runs/:runId/resume')
   @RequirePermissions('ai:chat:use')
   async resume(@Param('id') id: string, @Param('runId') runId: string, @Res() response: Response) {
     await this.chatService.resume(this.userId(), id, runId)
     await this.streamService.subscribe(runId, response)
+  }
+
+  /** 提交用户反馈，从同一运行的中断现场继续执行 */
+  @Post('sessions/:id/runs/:runId/respond')
+  @RequirePermissions('ai:chat:use')
+  async respond(
+    @Param('id') id: string,
+    @Param('runId') runId: string,
+    @Body() data: RespondChatRunDto,
+    @Res() response: Response
+  ) {
+    const prepared = await this.chatService.respond(this.userId(), id, runId, data)
+    await this.streamService.send(prepared, response)
   }
 }

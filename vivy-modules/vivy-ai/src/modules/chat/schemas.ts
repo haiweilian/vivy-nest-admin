@@ -5,7 +5,7 @@ export const agentIdSchema = z.string().min(1).max(36)
 
 /** 供界面展示的可用模型信息。 */
 export const agentModelSchema = z.object({
-  id: z.string().min(1).max(36),
+  id: agentIdSchema,
   provider: z.enum(['openai', 'anthropic', 'deepseek']),
   vendor: z.string(),
   modelName: z.string(),
@@ -15,8 +15,8 @@ export const agentModelSchema = z.object({
 /** 本轮冻结的身份与运行上下文。 */
 export const agentContextSchema = z.object({
   userId: z.string().min(1),
-  sessionId: z.string().min(1),
-  runId: z.string().min(1),
+  sessionId: agentIdSchema,
+  runId: agentIdSchema,
 })
 
 /** 单次 Agent 尝试的运行状态。 */
@@ -25,7 +25,13 @@ export const agentRunStatusSchema = z.enum(['running', 'completed', 'failed', 'c
 /** 业务消息的展示与存储状态。 */
 export const agentMessageStatusSchema = z.enum(['complete', 'streaming', 'failed', 'cancelled'])
 
-/** 业务消息的有序内容段，正文、思考、工具 */
+/** 询问工具的单道题目，用户也可以填写选项之外的答案。 */
+export const agentQuestionSchema = z.object({
+  content: z.string().trim().min(1),
+  options: z.array(z.string().trim().min(1)).min(1),
+})
+
+/** 业务消息的有序内容段，正文、思考、工具、规划、审批和询问。 */
 export const agentPartSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('text'),
@@ -36,7 +42,7 @@ export const agentPartSchema = z.discriminatedUnion('type', [
     type: z.literal('reasoning'),
     id: z.string(),
     text: z.string(),
-    status: agentRunStatusSchema,
+    status: z.enum(['running', 'completed', 'failed', 'cancelled']),
     startedAt: z.string(),
     finishedAt: z.string().optional(),
   }),
@@ -45,7 +51,7 @@ export const agentPartSchema = z.discriminatedUnion('type', [
     id: z.string(),
     name: z.string(),
     label: z.string(),
-    status: agentRunStatusSchema,
+    status: z.enum(['running', 'completed', 'failed', 'cancelled']),
     detail: z.string().optional(),
     input: z.record(z.string(), z.json()).optional(),
     output: z.string().optional(),
@@ -61,11 +67,24 @@ export const agentPartSchema = z.discriminatedUnion('type', [
       })
     ),
   }),
+  z.object({
+    type: z.literal('approval'),
+    id: z.string(),
+    status: z.enum(['waiting', 'approved', 'rejected', 'cancelled']),
+    content: z.string(),
+  }),
+  z.object({
+    type: z.literal('question'),
+    id: z.string(),
+    status: z.enum(['waiting', 'answered', 'cancelled']),
+    questions: z.array(agentQuestionSchema.extend({ id: z.string() })).min(1),
+    answers: z.array(z.object({ id: z.string(), content: z.string() })).optional(),
+  }),
 ])
 
 /** 项目对话的公开信息。 */
 export const agentSessionSchema = z.object({
-  id: z.string().min(1).max(36),
+  id: agentIdSchema,
   title: z.string(),
   lastMessageAt: z.string().nullable(),
   createTime: z.string(),
@@ -74,9 +93,9 @@ export const agentSessionSchema = z.object({
 
 /** 用于历史查询和流事件传输的业务消息。 */
 export const agentMessageSchema = z.object({
-  id: z.string().min(1).max(36),
-  sessionId: z.string().min(1).max(36),
-  runId: z.string().min(1).max(36).nullable(),
+  id: agentIdSchema,
+  sessionId: agentIdSchema,
+  runId: agentIdSchema.nullable(),
   sequence: z.number(),
   role: z.enum(['user', 'assistant']),
   parts: z.array(agentPartSchema),
@@ -88,11 +107,11 @@ export const agentMessageSchema = z.object({
 
 /** 单次运行的公开信息与冻结上下文。 */
 export const agentRunSchema = z.object({
-  id: z.string().min(1).max(36),
-  sessionId: z.string().min(1).max(36),
-  userMessageId: z.string().min(1).max(36),
-  assistantMessageId: z.string().min(1).max(36),
-  modelId: z.string().min(1).max(36).nullable(),
+  id: agentIdSchema,
+  sessionId: agentIdSchema,
+  userMessageId: agentIdSchema,
+  assistantMessageId: agentIdSchema,
+  modelId: agentIdSchema.nullable(),
   status: agentRunStatusSchema,
   context: agentContextSchema,
   error: z.string().nullable(),
@@ -110,19 +129,19 @@ export const agentStreamEventSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('message.delta'),
-    messageId: z.string().min(1).max(36),
+    messageId: agentIdSchema,
     partId: z.string(),
     delta: z.string(),
   }),
   z.object({
     type: z.literal('reasoning.delta'),
-    messageId: z.string().min(1).max(36),
+    messageId: agentIdSchema,
     partId: z.string(),
     delta: z.string(),
   }),
   z.object({
     type: z.literal('message.part'),
-    messageId: z.string().min(1).max(36),
+    messageId: agentIdSchema,
     part: agentPartSchema,
   }),
   z.object({

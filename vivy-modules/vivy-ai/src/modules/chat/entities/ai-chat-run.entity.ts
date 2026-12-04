@@ -8,7 +8,7 @@ import { agentRunStatusSchema } from '../schemas.js'
 /** AI聊天运行表 */
 @Entity({ name: 'ai_chat_run' })
 @Index('uq_ai_chat_run_request', ['sessionId', 'clientRequestId'], { unique: true })
-@Index('uq_ai_chat_run_running', ['sessionId'], { unique: true, where: "status = 'running'" })
+@Index('uq_ai_chat_run_running', ['sessionId'], { unique: true, where: "status = 'running' OR interrupt IS NOT NULL" })
 export class AiChatRun extends BaseTimePostgresEntity {
   @PrimaryColumn({
     name: 'id',
@@ -115,6 +115,15 @@ export class AiChatRun extends BaseTimePostgresEntity {
   @IsString()
   @MaxLength(100)
   baseCheckpointId: string | null
+
+  @Column({
+    name: 'interrupt',
+    type: 'jsonb',
+    nullable: true,
+    select: false,
+    comment: '待用户处理的中断现场',
+  })
+  interrupt?: { checkpointId: string; interruptId: string } | null
 
   @Column({
     name: 'cancel_requested_at',

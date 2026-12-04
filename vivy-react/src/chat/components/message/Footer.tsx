@@ -28,8 +28,8 @@ export default memo(function Footer({ value, retryDisabled, onRetry }: Props) {
   return (
     <>
       {value.error ? <Alert type="error" title={value.error} /> : null}
-      {value.status === 'cancelled' ? <span className="chat-muted">回复已停止</span> : null}
-      <Space size={4}>
+      <Space align="center" size={4}>
+        {value.status === 'cancelled' ? <span className="chat-muted">回复已停止</span> : null}
         {text ? (
           <Tooltip title="复制回复正文">
             <Button

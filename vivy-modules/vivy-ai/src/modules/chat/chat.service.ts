@@ -1,22 +1,31 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { ServiceException } from '@vivy-common/core'
+import type { ToolApprovalDecision } from 'langchain'
 import { nanoid } from 'nanoid'
 import { paginate } from 'nestjs-typeorm-paginate'
-import { DataSource, EntityManager, FindOneOptions, Repository } from 'typeorm'
+import { DataSource, EntityManager, FindOneOptions, IsNull, Not, Repository } from 'typeorm'
 import type { AiModel } from '../model/entities/ai-model.entity.js'
 import { ModelService } from '../model/model.service.js'
 import { ModelProvider } from '../model/model.types.js'
-import type { CreateChatRunDto, ListChatSessionDto, RetryChatRunDto, UpdateChatSessionDto } from './dto/chat.dto.js'
+import type {
+  CreateChatRunDto,
+  ListChatSessionDto,
+  RespondChatRunDto,
+  RetryChatRunDto,
+  UpdateChatSessionDto,
+} from './dto/chat.dto.js'
 import { AiChatMessage } from './entities/ai-chat-message.entity.js'
 import { AiChatRun } from './entities/ai-chat-run.entity.js'
 import { AiChatSession } from './entities/ai-chat-session.entity.js'
+import { finishAgentParts, pendingInteraction } from './runtime/helpers.js'
 
 export interface PreparedChatRun {
   run: AiChatRun
   userMessage: AiChatMessage
   assistantMessage: AiChatMessage
   modelConfig: AiModel
+  interaction?: NonNullable<AiChatRun['interrupt']> & { decision: ToolApprovalDecision }
 }
 
 /** AI会话与运行记录读写，不负责执行 */
@@ -67,14 +76,21 @@ export class ChatService {
     return this.sessionRepository.save(session)
   }
 
-  /** 运行中拒绝删除，停止后保留历史并软删除 */
+  /** 执行或中断未处理时拒绝删除，停止后保留历史并软删除 */
   async delete(userId: string, id: string) {
-    const session = await this.owned(userId, id)
-    if (await this.runRepository.existsBy({ sessionId: id, status: 'running' })) {
-      throw new ServiceException('请先停止当前回复，再删除会话')
-    }
-    session.deleted = true
-    await this.sessionRepository.save(session)
+    await this.dataSource.transaction(async (manager) => {
+      const session = await this.owned(userId, id, manager, true)
+      if (
+        await manager.existsBy(AiChatRun, [
+          { sessionId: id, status: 'running' },
+          { sessionId: id, interrupt: Not(IsNull()) },
+        ])
+      ) {
+        throw new ServiceException('请先停止当前回复，再删除会话')
+      }
+      session.deleted = true
+      await manager.save(session)
+    })
   }
 
   /** 运行模型目录与管理权限分开，只提供启用模型的展示信息 */
@@ -100,9 +116,14 @@ export class ChatService {
       // 先取会话行锁，同一会话的发送与重试在这里串行。
       const session = await this.owned(userId, sessionId, manager, true)
 
-      // 一个会话同时只允许一个运行，避免并发写入。
-      if (await manager.existsBy(AiChatRun, { sessionId, status: 'running' })) {
-        throw new ServiceException('当前会话正在回复，请等待结束或先停止')
+      // 同一会话有正在执行的回复或未处理的中断时，拦截发送和重试。
+      if (
+        await manager.existsBy(AiChatRun, [
+          { sessionId, status: 'running' },
+          { sessionId, interrupt: Not(IsNull()) },
+        ])
+      ) {
+        throw new ServiceException('当前会话还有正在执行的回复或待处理的中断，请先处理或停止')
       }
 
       // 模型配置只在执行前读取一次，后续执行使用该快照。
@@ -202,16 +223,110 @@ export class ChatService {
     })
   }
 
-  /** 校验属主并记录停止请求，执行器由控制器直接中止 */
+  /** 执行中记录停止请求，中断后直接收尾 */
   async cancel(userId: string, sessionId: string, id: string) {
-    await this.owned(userId, sessionId)
-    const run = await this.runRepository.findOneBy({ id, sessionId })
-    if (!run) throw new ServiceException('运行不存在')
-    if (run.status === 'running') {
-      run.cancelRequestedAt = new Date().toISOString()
-      await this.runRepository.save(run)
+    return this.dataSource.transaction(async (manager) => {
+      // 校验会话属主并取会话行锁，避免与用户提交或流式收尾同时改状态。
+      const session = await this.owned(userId, sessionId, manager, true)
+      const run = await manager
+        .createQueryBuilder(AiChatRun, 'run')
+        .addSelect('run.interrupt')
+        .where({ id, sessionId })
+        .getOne()
+      if (!run) throw new ServiceException('运行不存在')
+
+      // 执行中先记录停止请求，由流服务中止并保存最终回复。
+      if (run.status === 'running') {
+        run.cancelRequestedAt = new Date().toISOString()
+        await manager.save(run)
+      }
+
+      // 取消中断，关闭待处理内容，并同步运行、助手消息和会话时间。
+      else if (run.interrupt) {
+        const message = await manager.findOneByOrFail(AiChatMessage, { id: run.assistantMessageId })
+        run.status = 'cancelled'
+        run.finishedAt = run.cancelRequestedAt = new Date().toISOString()
+        run.interrupt = null
+        message.status = 'cancelled'
+        message.parts = finishAgentParts(message.parts, 'cancelled', run.finishedAt)
+        session.lastMessageAt = run.finishedAt
+
+        await manager.save(message)
+        await manager.save(session)
+        await manager.save(run)
+      }
+
+      const { interrupt, ...result } = run
+      return result
+    })
+  }
+
+  /** 在同一会话锁内处理当前中断，防止重复提交或覆盖停止状态 */
+  async respond(userId: string, sessionId: string, id: string, data: RespondChatRunDto): Promise<PreparedChatRun> {
+    if (!data.decisions && !data.answers) {
+      throw new ServiceException('请提交审批决定或问题答案')
     }
-    return run
+
+    return this.dataSource.transaction(async (manager) => {
+      // 校验会话属主并取会话行锁，读取当前中断现场。
+      await this.owned(userId, sessionId, manager, true)
+      const run = await manager
+        .createQueryBuilder(AiChatRun, 'run')
+        .addSelect('run.interrupt')
+        .where({ id, sessionId })
+        .getOne()
+      if (!run) throw new ServiceException('运行不存在')
+      if (!run.interrupt) throw new ServiceException('当前运行没有待处理的中断')
+
+      // 从原助手消息匹配当前中断，保存用户结果并构造中间件需要的决定。
+      const assistantMessage = await manager.findOneByOrFail(AiChatMessage, { id: run.assistantMessageId })
+      const pending = pendingInteraction(assistantMessage.parts)
+      let decision: ToolApprovalDecision
+
+      if (pending?.type === 'approval') {
+        const choice = data.decisions?.[0]
+        if (!choice || choice.id !== pending.id) throw new ServiceException('待审批内容已变更，请重新加载')
+        pending.status = choice.decision === 'approve' ? 'approved' : 'rejected'
+        decision = { type: choice.decision }
+      } else if (pending?.type === 'question') {
+        const answers = new Map(data.answers?.map(({ id, content }) => [id, content]))
+        if (answers.size !== pending.questions.length || answers.size !== data.answers?.length) {
+          throw new ServiceException('请逐一回答当前的全部问题')
+        }
+
+        const submitted = pending.questions.map(({ id }) => {
+          const content = answers.get(id)
+          if (!content) throw new ServiceException('待回答问题已变更，请重新加载')
+          return { id, content: content.trim() }
+        })
+
+        pending.answers = submitted
+        pending.status = 'answered'
+        decision = {
+          type: 'respond',
+          message: JSON.stringify(
+            pending.questions.map(({ content }, index) => ({ question: content, answer: submitted[index].content }))
+          ),
+        }
+      } else {
+        throw new ServiceException('待处理的中断已变更，请重新加载')
+      }
+
+      // 读取原运行的模型和用户消息，保留中断现场与决定供流服务续跑。
+      if (!run.modelId) throw new ServiceException('运行模型不存在')
+      const modelConfig = await this.modelService.find(run.modelId)
+      const userMessage = await manager.findOneByOrFail(AiChatMessage, { id: run.userMessageId })
+      const interaction = { ...run.interrupt, decision }
+
+      // 同一事务保存决定、清空中断现场，并恢复原运行和助手消息的执行状态。
+      run.status = 'running'
+      run.finishedAt = null
+      run.interrupt = null
+      assistantMessage.status = 'streaming'
+      await manager.save(assistantMessage)
+      const { interrupt, ...result } = await manager.save(run)
+      return { run: result, userMessage, assistantMessage, modelConfig, interaction }
+    })
   }
 
   /** 校验属主与运行归属，续流只允许接本会话的运行 */

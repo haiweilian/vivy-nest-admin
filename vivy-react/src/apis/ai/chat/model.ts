@@ -32,7 +32,7 @@ export interface AgentReasoningPart {
   type: 'reasoning'
   id: string
   text: string
-  status: AgentRunStatus
+  status: 'running' | 'completed' | 'failed' | 'cancelled'
   startedAt: string
   finishedAt?: string
 }
@@ -43,7 +43,7 @@ export interface AgentToolPart {
   id: string
   name: string
   label: string
-  status: AgentRunStatus
+  status: 'running' | 'completed' | 'failed' | 'cancelled'
   detail?: string
   input?: Record<string, unknown>
   output?: string
@@ -57,8 +57,26 @@ export interface AgentTodosPart {
   items: { content: string; status: 'pending' | 'in_progress' | 'completed' }[]
 }
 
-/** 业务消息的有序内容段，正文、思考、工具和规划。 */
-export type AgentPart = AgentTextPart | AgentReasoningPart | AgentToolPart | AgentTodosPart
+/** 工具审批内容段。 */
+export interface AgentApprovalPart {
+  type: 'approval'
+  id: string
+  status: 'waiting' | 'approved' | 'rejected' | 'cancelled'
+  content: string
+}
+
+/** 用户询问内容段。 */
+export interface AgentQuestionPart {
+  type: 'question'
+  id: string
+  status: 'waiting' | 'answered' | 'cancelled'
+  questions: { id: string; content: string; options: string[] }[]
+  answers?: ChatQuestionAnswer[]
+}
+
+/** 业务消息的有序内容段，正文、思考、工具、规划、审批和询问。 */
+export type AgentPart =
+  AgentTextPart | AgentReasoningPart | AgentToolPart | AgentTodosPart | AgentApprovalPart | AgentQuestionPart
 
 /** 项目对话的公开信息。 */
 export interface AgentSession {
@@ -112,11 +130,22 @@ export interface ChatHistory {
   latestRun: AgentRun | null
 }
 
-/** 发送、重试或接回参数；重试不重复添加原始用户消息 */
-export interface ChatRunParams {
-  modelId: string
-  clientRequestId: string
-  message?: string
-  retryRunId?: string
-  resumeRunId?: string
+/** 单项审批决定。 */
+export interface ChatApprovalDecision {
+  id: string
+  decision: 'approve' | 'reject'
 }
+
+/** 单道问题的答案。 */
+export interface ChatQuestionAnswer {
+  id: string
+  content: string
+}
+
+/** 聊天流接收的请求参数。 */
+export type ChatRunParams =
+  | { modelId: string; clientRequestId: string; message: string }
+  | { retryRunId: string; modelId: string; clientRequestId: string }
+  | { resumeRunId: string }
+  | { respondRunId: string; decisions: ChatApprovalDecision[] }
+  | { respondRunId: string; answers: ChatQuestionAnswer[] }

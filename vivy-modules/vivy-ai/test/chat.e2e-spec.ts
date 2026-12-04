@@ -12,7 +12,7 @@ import { AuthService } from '@vivy-common/security'
 import { RequireAuthGuard } from '@vivy-common/security/lib/guards/require-auth.guard.js'
 import request from 'supertest'
 import { DataSource } from 'typeorm'
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatStreamService } from '../src/modules/chat/chat-stream.service.js'
 import { ChatModule } from '../src/modules/chat/chat.module.js'
 import { ChatService } from '../src/modules/chat/chat.service.js'
@@ -59,63 +59,6 @@ const options = () => {
 })
 class ChatTestContext {}
 
-/** 会话三表由实体定义，sql/postgres 只维护 ai_model，测试库每次启动按实体重建 */
-const chatSchema = `
-DROP TABLE IF EXISTS "public"."ai_chat_run" CASCADE;
-DROP TABLE IF EXISTS "public"."ai_chat_message" CASCADE;
-DROP TABLE IF EXISTS "public"."ai_chat_session" CASCADE;
-
-CREATE TABLE "public"."ai_chat_session" (
-  "id" varchar(36) NOT NULL,
-  "user_id" varchar(36) NOT NULL,
-  "title" varchar(100) NOT NULL DEFAULT '新对话',
-  "deleted" boolean NOT NULL DEFAULT false,
-  "last_message_at" timestamp(6),
-  "checkpoint_id" varchar(100),
-  "create_time" timestamp(6) NOT NULL DEFAULT now(),
-  "update_time" timestamp(6) NOT NULL DEFAULT now(),
-  PRIMARY KEY ("id")
-);
-CREATE INDEX "idx_ai_chat_session_owner" ON "public"."ai_chat_session" ("user_id", "deleted");
-
-CREATE TABLE "public"."ai_chat_message" (
-  "id" varchar(36) NOT NULL,
-  "session_id" varchar(36) NOT NULL,
-  "run_id" varchar(36),
-  "sequence" integer NOT NULL,
-  "role" varchar(20) NOT NULL,
-  "parts" jsonb NOT NULL DEFAULT '[]'::jsonb,
-  "status" varchar(20) NOT NULL,
-  "error" text,
-  "create_time" timestamp(6) NOT NULL DEFAULT now(),
-  "update_time" timestamp(6) NOT NULL DEFAULT now(),
-  PRIMARY KEY ("id")
-);
-CREATE UNIQUE INDEX "uq_ai_chat_message_sequence" ON "public"."ai_chat_message" ("session_id", "sequence");
-
-CREATE TABLE "public"."ai_chat_run" (
-  "id" varchar(36) NOT NULL,
-  "session_id" varchar(36) NOT NULL,
-  "client_request_id" varchar(36) NOT NULL,
-  "model_id" varchar(36),
-  "user_message_id" varchar(36) NOT NULL,
-  "assistant_message_id" varchar(36) NOT NULL,
-  "retry_of" varchar(36),
-  "status" varchar(20) NOT NULL,
-  "context" jsonb NOT NULL,
-  "base_checkpoint_id" varchar(100),
-  "cancel_requested_at" timestamp(6),
-  "finished_at" timestamp(6),
-  "usage" jsonb,
-  "error" text,
-  "create_time" timestamp(6) NOT NULL DEFAULT now(),
-  "update_time" timestamp(6) NOT NULL DEFAULT now(),
-  PRIMARY KEY ("id")
-);
-CREATE UNIQUE INDEX "uq_ai_chat_run_request" ON "public"."ai_chat_run" ("session_id", "client_request_id");
-CREATE UNIQUE INDEX "uq_ai_chat_run_running" ON "public"."ai_chat_run" ("session_id") WHERE "status" = 'running';
-`
-
 describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', () => {
   let app: INestApplication
   let db: DataSource
@@ -151,7 +94,6 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
   beforeAll(async () => {
     provider = await chatProviderServer()
     await openApp()
-    await db.query(chatSchema)
     await db.query(await readFile(new URL('../../../sql/postgres/vivy-ai.sql', import.meta.url), 'utf8'))
   })
 
@@ -202,11 +144,19 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
       .post(`/ai/chat/sessions/${id}/runs`)
       .send({ modelId: 'test-model', message, clientRequestId: crypto.randomUUID() })
     expect(response.headers['content-type']).toContain('text/event-stream')
+    expect(response.text).not.toContain('"interrupt":')
     return parseEvents(response.text)
   }
 
   async function setModelCode(modelCode: string) {
     await db.getRepository(AiModel).update('test-model', { modelCode })
+  }
+
+  async function waitForApproval(id: string, message = '删除文件') {
+    const interrupted = (await send(id, message)).at(-1)!
+    if (interrupted.type !== 'run.finished') throw new Error('Missing final event')
+    const parts = interrupted.message.parts.filter((part) => part.type === 'approval')
+    return { interrupted, parts, path: `/ai/chat/sessions/${id}/runs/${interrupted.run.id}` }
   }
 
   it('loads providers, lists only enabled models and guards every entry with the chat permission', async () => {
@@ -304,10 +254,317 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
     // 只暴露当前 Agent 的工具，多智能体编排工具不应出现在清单里
     expect(provider.calls[0].tools).toContain('write_todos')
     expect(provider.calls[0].tools).not.toContain('task')
+    // 不再关闭供应商并行，交给批次策略约束需要确认的调用
+    expect(provider.calls.every((call) => call.parallelToolCalls === undefined)).toBe(true)
 
     const next = (await send(id, '读取文件')).at(-1)!
     expect(next.type === 'run.finished' && next.run.status).toBe('completed')
     expect(JSON.stringify(next)).toContain('测试报告内容')
+  })
+
+  it('keeps the file on rejection and resumes the same reply after restarting the app', async () => {
+    const id = await session()
+    await send(id, '测试文件')
+    const checkpoint = (await db.getRepository(AiChatSession).findOneByOrFail({ id })).checkpointId
+    const { interrupted, parts, path } = await waitForApproval(id)
+
+    expect(interrupted.run).toMatchObject({ status: 'completed', finishedAt: expect.any(String) })
+    expect(interrupted.message.status).toBe('complete')
+    expect(interrupted.message.parts.some((part) => part.type === 'tool' && part.name === 'delete')).toBe(false)
+    expect(parts).toEqual([
+      expect.objectContaining({ status: 'waiting', content: expect.stringContaining('/report.md') }),
+    ])
+    expect(provider.calls).toHaveLength(4)
+    expect((await db.getRepository(AiChatSession).findOneByOrFail({ id })).checkpointId).toBe(checkpoint)
+
+    await app.close()
+    await openApp()
+    const history = (await request(app.getHttpServer()).get(`/ai/chat/sessions/${id}/messages`)).body.data
+    expect(history.latestRun).toMatchObject({
+      id: interrupted.run.id,
+      status: 'completed',
+      finishedAt: expect.any(String),
+    })
+    expect(history.latestRun).not.toHaveProperty('interrupt')
+    expect(history.messages.at(-1)).toMatchObject({ status: 'complete', parts: interrupted.message.parts })
+    const replay = await request(app.getHttpServer()).post(`${path}/resume`)
+    expect(parseEvents(replay.text)).toEqual([
+      expect.objectContaining({
+        type: 'run.finished',
+        run: expect.objectContaining({
+          id: interrupted.run.id,
+          status: 'completed',
+          finishedAt: history.latestRun.finishedAt,
+        }),
+        message: interrupted.message,
+      }),
+    ])
+
+    const rejected = await request(app.getHttpServer())
+      .post(`${path}/respond`)
+      .send({
+        decisions: [{ id: parts[0].id, decision: 'reject' }],
+      })
+    const events = parseEvents(rejected.text)
+    expect(events[0]).toMatchObject({
+      type: 'run.started',
+      run: { id: interrupted.run.id, status: 'running', finishedAt: null },
+      assistantMessage: { id: interrupted.message.id, status: 'streaming' },
+    })
+    const final = events.at(-1)!
+    if (final.type !== 'run.finished') throw new Error('Missing final event')
+    expect(final.run).toMatchObject({
+      id: interrupted.run.id,
+      userMessageId: interrupted.run.userMessageId,
+      status: 'completed',
+    })
+    expect(final.message.id).toBe(interrupted.message.id)
+    expect((await db.getRepository(AiChatSession).findOneByOrFail({ id })).checkpointId).not.toBe(checkpoint)
+    expect(final.message.parts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'text', text: '准备删除工作文件。' }),
+        expect.objectContaining({ id: parts[0].id, status: 'rejected' }),
+      ])
+    )
+    expect(provider.calls.at(-1)?.messages.filter((message) => message.role === 'user')).toHaveLength(2)
+    expect(JSON.stringify((await send(id, '读取文件')).at(-1))).toContain('测试报告内容')
+  })
+
+  it('requires separate responses for consecutive deletions and consumes each response once', async () => {
+    const id = await session()
+    await send(id, '测试批量文件')
+    const { interrupted, parts, path } = await waitForApproval(id, '批量删除文件')
+    expect(parts).toEqual([expect.objectContaining({ content: expect.stringContaining('/report.md') })])
+    const decision = { id: parts[0].id, decision: 'approve' }
+    const respond = (decisions: unknown) => request(app.getHttpServer()).post(`${path}/respond`).send({ decisions })
+
+    const mixed = await request(app.getHttpServer())
+      .post(`${path}/respond`)
+      .send({ decisions: [decision], answers: [{ id: 'question', content: 'Markdown' }] })
+    expect(mixed.body.code).not.toBe(200)
+    expect((await respond(undefined)).body.code).not.toBe(200)
+    expect((await respond([decision, decision])).body.code).not.toBe(200)
+    expect((await respond([{ ...decision, id: 'old-approval' }])).body.code).not.toBe(200)
+    expect((await respond([{ ...decision, decision: 'edit' }])).headers['content-type']).not.toContain(
+      'text/event-stream'
+    )
+    permissions = []
+    expect((await respond([decision])).body.code).toBe(403)
+    permissions = ['ai:chat:use']
+    userId = '3'
+    expect((await respond([decision])).body.code).not.toBe(200)
+    userId = '2'
+
+    const replies = await Promise.all([respond([decision]), respond([decision])])
+    const streams = replies.filter((reply) => reply.headers['content-type'].includes('text/event-stream'))
+    expect(streams).toHaveLength(1)
+    const second = parseEvents(streams[0].text).at(-1)!
+    if (second.type !== 'run.finished') throw new Error('Missing final event')
+    expect(second.run).toMatchObject({ id: interrupted.run.id, status: 'completed' })
+    const next = second.message.parts.find((part) => part.type === 'approval' && part.status === 'waiting')!
+    expect(next).toMatchObject({ content: expect.stringContaining('/keep.md') })
+
+    const reply = await respond([{ id: next.id, decision: 'reject' }])
+    const final = parseEvents(reply.text).at(-1)!
+    if (final.type !== 'run.finished') throw new Error('Missing final event')
+    expect(final.run).toMatchObject({ id: interrupted.run.id, status: 'completed' })
+    expect(
+      final.message.parts.some(
+        (part) => (part.type === 'approval' || part.type === 'question') && part.status === 'waiting'
+      )
+    ).toBe(false)
+    expect(final.message.parts.filter((part) => part.type === 'approval').map((part) => part.status)).toEqual([
+      'approved',
+      'rejected',
+    ])
+    expect(await db.getRepository(AiChatRun).countBy({ sessionId: id })).toBe(2)
+
+    const removed = (await send(id, '读取文件')).at(-1)!
+    if (removed.type !== 'run.finished') throw new Error('Missing final event')
+    expect(JSON.stringify(removed.message)).not.toContain('测试报告内容')
+    expect(removed.message.parts).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ type: 'tool', name: 'read_file', output: expect.stringContaining('not found') }),
+      ])
+    )
+    expect(JSON.stringify((await send(id, '读取保留文件')).at(-1))).toContain('测试保留内容')
+  })
+
+  it('accepts option and free-text answers through respond before showing the next approval', async () => {
+    const id = await session()
+    await send(id, '测试文件')
+    const interrupted = (await send(id, '先询问再删除')).at(-1)!
+    if (interrupted.type !== 'run.finished') throw new Error('Missing final event')
+    const run = interrupted.run
+    expect(run).toMatchObject({ status: 'completed' })
+    expect(interrupted.message.parts.some((part) => part.type === 'approval')).toBe(false)
+    const part = interrupted.message.parts.find((item) => item.type === 'question')!
+    expect(part.status).toBe('waiting')
+    const [format, tone] = part.questions
+    expect(format.options).toEqual(['Markdown', '纯文本'])
+
+    await app.close()
+    await openApp()
+    const history = (await request(app.getHttpServer()).get(`/ai/chat/sessions/${id}/messages`)).body.data
+    expect(history.latestRun).toMatchObject({ id: run.id })
+    expect(history.latestRun).not.toHaveProperty('interrupt')
+
+    const path = `/ai/chat/sessions/${id}/runs/${run.id}`
+    const replay = await request(app.getHttpServer()).post(`${path}/resume`)
+    expect(parseEvents(replay.text)).toEqual([
+      expect.objectContaining({
+        type: 'run.finished',
+        run: expect.objectContaining({ id: run.id, status: 'completed' }),
+        message: interrupted.message,
+      }),
+    ])
+    expect(replay.text).not.toContain('"interrupt":')
+    const respond = (data: object) => request(app.getHttpServer()).post(`${path}/respond`).send(data)
+    const selected = { id: format.id, content: 'Markdown' }
+    const custom = { id: tone.id, content: '口语化' }
+    expect((await respond({ decisions: [{ id: part.id, decision: 'approve' }] })).body.code).not.toBe(200)
+    expect((await respond({ answers: [selected] })).body.code).not.toBe(200)
+    expect((await respond({ answers: [selected, selected] })).body.code).not.toBe(200)
+    expect((await respond({ answers: [selected, { ...custom, content: '  ' }] })).body.code).not.toBe(200)
+    const reply = await respond({ answers: [custom, selected] })
+    expect(reply.text).not.toContain('"interrupt":')
+    const next = parseEvents(reply.text).at(-1)!
+    if (next.type !== 'run.finished') throw new Error('Missing final event')
+    expect(next.run).toMatchObject({ id: run.id, status: 'completed' })
+    expect(next.message.id).toBe(interrupted.message.id)
+    expect(next.message.parts).toContainEqual({ ...part, status: 'answered', answers: [selected, custom] })
+    expect(provider.calls.at(-1)?.messages.at(-1)).toMatchObject({
+      role: 'tool',
+      content: JSON.stringify([
+        { question: format.content, answer: selected.content },
+        { question: tone.content, answer: custom.content },
+      ]),
+    })
+    expect((await respond({ answers: [selected, custom] })).body.code).not.toBe(200)
+    const approval = next.message.parts.find((item) => item.type === 'approval')!
+    const approved = await respond({ decisions: [{ id: approval.id, decision: 'approve' }] })
+    const final = parseEvents(approved.text).at(-1)!
+    if (final.type !== 'run.finished') throw new Error('Missing final event')
+    expect(
+      final.message.parts.some(
+        (part) => (part.type === 'approval' || part.type === 'question') && part.status === 'waiting'
+      )
+    ).toBe(false)
+    expect(final.message.parts).toContainEqual(expect.objectContaining({ id: approval.id, status: 'approved' }))
+    expect(final.message.parts).toContainEqual(
+      expect.objectContaining({ type: 'tool', name: 'delete', status: 'completed' })
+    )
+  })
+
+  it('runs only the first of consecutive gated calls and defers the rest to the next turn', async () => {
+    const id = await session()
+    await send(id, '测试批量文件')
+    const first = (await send(id, '并行删除')).at(-1)!
+    if (first.type !== 'run.finished') throw new Error('Missing final event')
+
+    // 同一轮出现两个待确认调用，只保留第一个，另一个不再触发中断
+    expect(first.run).toMatchObject({ status: 'completed' })
+    const waiting = first.message.parts.filter((part) => part.type === 'approval')
+    expect(waiting).toHaveLength(1)
+    expect(waiting[0]).toMatchObject({ status: 'waiting', content: expect.stringContaining('/report.md') })
+    expect(first.message.parts.some((part) => part.type === 'tool' && part.name === 'delete')).toBe(false)
+    expect(provider.calls.at(-1)?.parallelToolCalls).toBeUndefined()
+
+    const approved = await request(app.getHttpServer())
+      .post(`/ai/chat/sessions/${id}/runs/${first.run.id}/respond`)
+      .send({ decisions: [{ id: waiting[0].id, decision: 'approve' }] })
+    const final = parseEvents(approved.text).at(-1)!
+    if (final.type !== 'run.finished') throw new Error('Missing final event')
+    expect(final.run.status).toBe('completed')
+    expect(
+      final.message.parts.some(
+        (part) => (part.type === 'approval' || part.type === 'question') && part.status === 'waiting'
+      )
+    ).toBe(false)
+    expect(final.message.parts.filter((part) => part.type === 'tool' && part.name === 'delete')).toHaveLength(1)
+    // 被推迟的调用以未执行结果返回给模型，由模型决定是否重新调用
+    const toolMessages = provider.calls.at(-1)?.messages.filter((message) => message.role === 'tool') ?? []
+    expect(toolMessages.some((message) => message.content.includes('本轮未执行'))).toBe(true)
+
+    expect(JSON.stringify((await send(id, '读取保留文件')).at(-1))).toContain('测试保留内容')
+    expect(JSON.stringify((await send(id, '读取文件')).at(-1))).not.toContain('测试报告内容')
+  })
+
+  it('defers writes sent in the same model response as a pending approval', async () => {
+    const id = await session()
+    await send(id, '测试文件')
+    const { interrupted, parts, path } = await waitForApproval(id, '并行删除和写入')
+    expect(parts).toMatchObject([{ status: 'waiting', content: expect.stringContaining('/report.md') }])
+    expect(interrupted.message.parts.some((part) => part.type === 'tool' && part.name === 'write_file')).toBe(false)
+
+    const reply = await request(app.getHttpServer())
+      .post(`${path}/respond`)
+      .send({ decisions: [{ id: parts[0].id, decision: 'approve' }] })
+    expect(parseEvents(reply.text).at(-1)).toMatchObject({ type: 'run.finished', run: { status: 'completed' } })
+    expect((await send(id, '读取保留文件')).at(-1)).toMatchObject({
+      message: {
+        parts: expect.arrayContaining([
+          expect.objectContaining({ type: 'tool', name: 'read_file', output: expect.stringContaining('not found') }),
+        ]),
+      },
+    })
+  })
+
+  it('blocks new runs while interrupted and can cancel the approval without deleting the file', async () => {
+    const id = await session()
+    const previous = (await send(id, '测试文件')).at(-1)!
+    if (previous.type !== 'run.finished') throw new Error('Missing final event')
+    const { interrupted, parts, path } = await waitForApproval(id)
+    await expect(db.getRepository(AiChatRun).update(previous.run.id, { status: 'running' })).rejects.toMatchObject({
+      constraint: 'uq_ai_chat_run_running',
+    })
+    const blocked = await request(app.getHttpServer()).post(`/ai/chat/sessions/${id}/runs`).send({
+      modelId: 'test-model',
+      message: '你好',
+      clientRequestId: crypto.randomUUID(),
+    })
+    expect(blocked.body.code).not.toBe(200)
+    const retry = await request(app.getHttpServer()).post(`${path}/retry`).send({
+      modelId: 'test-model',
+      clientRequestId: crypto.randomUUID(),
+    })
+    expect(retry.body.message).toContain('待处理的中断')
+    expect((await request(app.getHttpServer()).delete(`/ai/chat/sessions/${id}`)).body.code).not.toBe(200)
+
+    const cancelled = await request(app.getHttpServer()).post(`${path}/cancel`)
+    expect(cancelled.body.data).toMatchObject({ id: interrupted.run.id, status: 'cancelled' })
+    expect(cancelled.body.data).not.toHaveProperty('interrupt')
+    const replay = parseEvents((await request(app.getHttpServer()).post(`${path}/resume`)).text)[0]
+    if (replay.type !== 'run.finished') throw new Error('Missing final event')
+    expect(replay.message.status).toBe('cancelled')
+    expect(replay.message.parts).toContainEqual(expect.objectContaining({ id: parts[0].id, status: 'cancelled' }))
+    const stale = await request(app.getHttpServer())
+      .post(`${path}/respond`)
+      .send({
+        decisions: [{ id: parts[0].id, decision: 'approve' }],
+      })
+    expect(stale.body.code).not.toBe(200)
+    expect(JSON.stringify((await send(id, '读取文件')).at(-1))).toContain('测试报告内容')
+  })
+
+  it('honors a cancellation received as an approval interrupt is saved', async () => {
+    const id = await session()
+    await send(id, '测试文件')
+
+    const finish = stream.finish.bind(stream)
+    vi.spyOn(stream, 'finish').mockImplementationOnce(async (...args) => {
+      const [run] = args
+      const response = await request(app.getHttpServer()).post(`/ai/chat/sessions/${id}/runs/${run.id}/cancel`)
+      expect(response.body.data).toMatchObject({ status: 'running' })
+      expect(response.body.data).not.toHaveProperty('interrupt')
+      return finish(...args)
+    })
+
+    const { interrupted, parts } = await waitForApproval(id)
+    expect(interrupted.run.status).toBe('cancelled')
+    expect(interrupted.message.status).toBe('cancelled')
+    expect(parts).toEqual([expect.objectContaining({ status: 'cancelled' })])
+    expect(JSON.stringify((await send(id, '读取文件')).at(-1))).toContain('测试报告内容')
   })
 
   it('keeps failed attempts, retries the same user message and refuses other retries', async () => {
@@ -398,7 +655,7 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
     )
 
     // 停止不推进检查点，会话恢复为可删除
-    await stream.finish(prepared.value.run.id, 'cancelled', null, null, [])
+    await stream.finish(prepared.value.run, 'cancelled', null, null, [])
     expect((await db.getRepository(AiChatSession).findOneByOrFail({ id })).checkpointId).toBeNull()
     expect((await request(app.getHttpServer()).delete(`/ai/chat/sessions/${id}`)).body.code).toBe(200)
   })

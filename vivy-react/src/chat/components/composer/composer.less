@@ -131,3 +131,97 @@
   font-size: 11px;
   opacity: 0.55;
 }
+
+/* 用户交互卡片 */
+.chat-composer-interaction {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  color: var(--chat-text);
+  background: var(--chat-bg);
+  border: 1px solid var(--chat-input-border);
+  border-radius: 18px;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 4%);
+}
+
+.chat-interaction-header,
+.chat-interaction-heading,
+.chat-interaction-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.chat-interaction-header,
+.chat-interaction-actions {
+  justify-content: space-between;
+}
+
+.chat-interaction-heading {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chat-interaction-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--chat-link);
+  background: var(--chat-soft);
+  border-radius: 8px;
+}
+
+.chat-interaction-actions {
+  flex-wrap: wrap;
+}
+
+.chat-interaction-actions > .ant-space {
+  margin-inline-start: auto;
+}
+
+.chat-approval-content {
+  max-height: 132px;
+  padding: 9px 10px;
+  margin: 0;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--chat-soft);
+  border-radius: 8px;
+}
+
+.chat-question-navigation {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--chat-muted);
+}
+
+.chat-question-content {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.chat-question-options {
+  display: grid;
+  gap: 6px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.chat-question-options .ant-btn {
+  justify-content: flex-start;
+  height: auto;
+  min-height: 32px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.chat-question-options .ant-btn > span {
+  min-width: 0;
+}

@@ -94,6 +94,10 @@ export function finishAgentParts(
   finishedAt = new Date().toISOString()
 ): AgentPart[] {
   return parts.map((part) => {
+    if (part.type === 'approval' || part.type === 'question') {
+      return status !== 'completed' && part.status === 'waiting' ? { ...part, status: 'cancelled' } : part
+    }
+
     if (part.type === 'text' || part.type === 'todos' || part.status !== 'running') {
       return part
     }
@@ -104,4 +108,9 @@ export function finishAgentParts(
       ...(part.type === 'reasoning' ? { finishedAt } : {}),
     }
   })
+}
+
+/** 找出当前等待用户反馈的内容段，审批与询问互斥，同一时刻最多一个。 */
+export function pendingInteraction(parts: AgentPart[]) {
+  return parts.find((part) => (part.type === 'approval' || part.type === 'question') && part.status === 'waiting')
 }

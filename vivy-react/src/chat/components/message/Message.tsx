@@ -2,7 +2,13 @@ import { memo } from 'react'
 import type { AgentMessage, AgentPart } from '@/apis/ai/chat'
 import Execution from './Execution'
 import Markdown from './Markdown'
+import ApprovalPart from './parts/ApprovalPart'
+import QuestionPart from './parts/QuestionPart'
 import './message.less'
+
+function isStandalonePart(part: AgentPart) {
+  return part.type === 'text' || ((part.type === 'approval' || part.type === 'question') && part.status === 'waiting')
+}
 
 /** 正文与连续执行记录按原始顺序分段，用户输入保留纯文本 */
 export default memo(function Message({ message }: { message: AgentMessage }) {
@@ -16,11 +22,12 @@ export default memo(function Message({ message }: { message: AgentMessage }) {
       </div>
     )
 
-  // 只合并相邻的非正文内容；正文出现时立即分段，保留思考、工具与回复的原始顺序。
+  // 合并相邻执行步骤，正文和等待中的交互单独成段。
   const sections: { id: string; parts: AgentPart[] }[] = []
   for (const part of message.parts) {
     const previous = sections[sections.length - 1]
-    if (part.type !== 'text' && previous && previous.parts[0].type !== 'text') {
+
+    if (!isStandalonePart(part) && previous && !isStandalonePart(previous.parts[0])) {
       previous.parts.push(part)
     } else {
       sections.push({ id: part.id, parts: [part] })
@@ -31,13 +38,22 @@ export default memo(function Message({ message }: { message: AgentMessage }) {
     <div className="chat-parts">
       {sections.map(({ id, parts }) => {
         const first = parts[0]
-        return first.type === 'text' ? (
-          first.text ? (
+
+        if (first.type === 'approval' && first.status === 'waiting') {
+          return <ApprovalPart key={id} part={first} />
+        }
+
+        if (first.type === 'question' && first.status === 'waiting') {
+          return <QuestionPart key={id} part={first} />
+        }
+
+        if (first.type === 'text') {
+          return first.text ? (
             <Markdown key={id} content={first.text} streaming={message.status === 'streaming'} />
           ) : null
-        ) : (
-          <Execution key={id} parts={parts} running={message.status === 'streaming'} />
-        )
+        }
+
+        return <Execution key={id} parts={parts} running={message.status === 'streaming'} />
       })}
     </div>
   )

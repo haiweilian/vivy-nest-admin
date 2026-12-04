@@ -7,16 +7,20 @@ export default function TraceLine({
   title,
   meta,
   detail,
+  shimmer,
 }: {
   icon: ReactNode
   title: ReactNode
   meta?: ReactNode
   detail?: string
+  shimmer?: boolean
 }) {
   return (
     <>
       <span className="chat-trace-icon">{icon}</span>
-      <span className="chat-trace-title">{title}</span>
+      <span className="chat-trace-title" data-shimmer={shimmer || undefined}>
+        {title}
+      </span>
       {meta ? <span className="chat-trace-meta">{meta}</span> : null}
       {detail ? (
         <span className="chat-trace-path" title={detail}>

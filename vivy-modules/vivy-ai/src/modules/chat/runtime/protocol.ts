@@ -1,7 +1,10 @@
 import type { ProtocolEvent } from '@langchain/langgraph/stream'
+import type { ToolApprovalRequest } from 'langchain'
+import { nanoid } from 'nanoid'
 import type { AgentPart, AgentRunStatus, AgentStreamEvent } from '../schemas.js'
 
 import { agentPartSchema } from '../schemas.js'
+import { askUserSchema, askUserTool } from '../tools/ask-user.js'
 import { asRecord, finishAgentParts, readToolInput, readToolResult } from './helpers.js'
 
 type PartEvent = Extract<AgentStreamEvent, { type: 'message.delta' | 'reasoning.delta' | 'message.part' }>
@@ -27,6 +30,7 @@ const toolLabels: Record<string, string> = {
   read_file: '读取工作文件',
   write_file: '创建工作文件',
   edit_file: '编辑工作文件',
+  delete: '删除工作文件',
   glob: '查找工作文件',
   grep: '搜索工作内容',
 }
@@ -36,15 +40,19 @@ const toolLabels: Record<string, string> = {
  * 内容段按首次出现的位置排列，后续更新不改变顺序。
  */
 export class AgentProtocol {
-  private partsById = new Map<string, AgentPart>()
+  private partsById: Map<string, AgentPart>
   private messages = new Map<string, ModelMessage>()
   private usages = new Map<string, ModelUsage>()
   private planning = false
 
   constructor(
     private messageId: string,
-    private emit: (event: PartEvent) => void
-  ) {}
+    private emit: (event: PartEvent) => void,
+    previousParts: AgentPart[] = [],
+    private previousUsage?: unknown
+  ) {
+    this.partsById = new Map(previousParts.map((part) => [part.id, part]))
+  }
 
   /** 本轮助手消息标识，所有内容段都归属这条消息。 */
   get id() {
@@ -58,13 +66,18 @@ export class AgentProtocol {
 
   /** 本轮所有模型调用的累计用量。 */
   get usage() {
+    const previous = asRecord(this.previousUsage)
     return Array.from(this.usages.values()).reduce(
       (sum, item) => ({
         inputTokens: sum.inputTokens + item.inputTokens,
         outputTokens: sum.outputTokens + item.outputTokens,
         totalTokens: sum.totalTokens + item.totalTokens,
       }),
-      { inputTokens: 0, outputTokens: 0, totalTokens: 0 }
+      {
+        inputTokens: Number(previous.inputTokens ?? 0),
+        outputTokens: Number(previous.outputTokens ?? 0),
+        totalTokens: Number(previous.totalTokens ?? 0),
+      }
     )
   }
 
@@ -304,6 +317,26 @@ export class AgentProtocol {
     const result = agentPartSchema.safeParse({ type: 'todos', id: 'plan', items: value })
     if (result.success) {
       this.part(result.data)
+    }
+  }
+
+  /** 将当前工具的中断请求转为待处理内容段。 */
+  interrupt(request: ToolApprovalRequest): AgentPart {
+    if (request.name === askUserTool.name) {
+      const { questions } = askUserSchema.parse(request.args)
+      return {
+        type: 'question',
+        id: nanoid(),
+        status: 'waiting',
+        questions: questions.map((question) => ({ id: nanoid(), ...question })),
+      }
+    }
+
+    return {
+      type: 'approval',
+      id: nanoid(),
+      status: 'waiting',
+      content: request.description,
     }
   }
 

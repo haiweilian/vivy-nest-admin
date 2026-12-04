@@ -5,6 +5,7 @@ export interface ProviderCall {
   model: string
   messages: { role: string; content: string }[]
   tools: string[]
+  parallelToolCalls?: boolean
 }
 
 export interface ChatProviderServer {
@@ -17,6 +18,7 @@ interface ProviderBody {
   model: string
   messages: { role: string; content: string }[]
   tools?: { function: { name: string } }[]
+  parallel_tool_calls?: boolean
 }
 
 interface ToolCall {
@@ -28,7 +30,7 @@ interface ToolCall {
 const SLOW_DELAY_MS = 5_000
 
 /** 按用户输入决定这一轮是否发起工具调用，工具结果返回后改为输出正文 */
-function planToolCalls(prompt: string, tools: string[]): ToolCall[] {
+function getToolCalls(prompt: string, tools: string[]): ToolCall[] {
   if (prompt === '测试文件' && tools.includes('write_file')) {
     return [
       { name: 'write_todos', args: { todos: [{ content: '保存工作文件', status: 'completed' }] } },
@@ -37,6 +39,48 @@ function planToolCalls(prompt: string, tools: string[]): ToolCall[] {
   }
   if (prompt === '读取文件' && tools.includes('read_file')) {
     return [{ name: 'read_file', args: { file_path: '/report.md' } }]
+  }
+  if (prompt === '测试批量文件' && tools.includes('write_file')) {
+    return [
+      { name: 'write_file', args: { file_path: '/report.md', content: '测试报告内容' } },
+      { name: 'write_file', args: { file_path: '/keep.md', content: '测试保留内容' } },
+    ]
+  }
+  if (prompt === '读取保留文件' && tools.includes('read_file')) {
+    return [{ name: 'read_file', args: { file_path: '/keep.md' } }]
+  }
+  if (prompt === '删除文件' && tools.includes('delete')) {
+    return [{ name: 'delete', args: { file_path: '/report.md' } }]
+  }
+  if (prompt === '批量删除文件' && tools.includes('delete')) {
+    return [
+      { name: 'delete', args: { file_path: '/report.md' } },
+      { name: 'delete', args: { file_path: '/keep.md' } },
+    ]
+  }
+  if (prompt === '并行删除' && tools.includes('delete')) {
+    return [
+      { name: 'delete', args: { file_path: '/report.md' } },
+      { name: 'delete', args: { file_path: '/keep.md' } },
+    ]
+  }
+  if (prompt === '并行删除和写入' && tools.includes('delete') && tools.includes('write_file')) {
+    return [
+      { name: 'delete', args: { file_path: '/report.md' } },
+      { name: 'write_file', args: { file_path: '/keep.md', content: '测试保留内容' } },
+    ]
+  }
+  if (['询问用户', '先询问再删除'].includes(prompt) && tools.includes('ask_user')) {
+    const question = {
+      name: 'ask_user',
+      args: {
+        questions: [
+          { content: '选择报告格式', options: ['Markdown', '纯文本'] },
+          { content: '选择报告语气', options: ['正式', '简明'] },
+        ],
+      },
+    }
+    return prompt === '询问用户' ? [question] : [question, { name: 'delete', args: { file_path: '/report.md' } }]
   }
   return []
 }
@@ -55,7 +99,7 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
 
     const body = JSON.parse(Buffer.concat(chunks).toString()) as ProviderBody
     const tools = body.tools?.map((tool) => tool.function.name) ?? []
-    calls.push({ model: body.model, messages: body.messages, tools })
+    calls.push({ model: body.model, messages: body.messages, tools, parallelToolCalls: body.parallel_tool_calls })
 
     if (body.model === 'fail') {
       response.writeHead(500, { 'Content-Type': 'application/json' })
@@ -88,10 +132,15 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
     }
 
     const last = body.messages.at(-1)
-    const prompt = [...body.messages].reverse().find((item) => item.role === 'user')?.content ?? ''
-    const toolCalls = last?.role === 'user' ? planToolCalls(prompt, tools) : []
+    const userIndex = body.messages.findLastIndex((item) => item.role === 'user')
+    const prompt = body.messages[userIndex]?.content ?? ''
+    const step = body.messages.slice(userIndex + 1).filter((item) => item.role === 'tool').length
+    const plan = getToolCalls(prompt, tools)
+    const parallel = ['并行删除', '并行删除和写入'].includes(prompt)
+    const toolCalls = parallel ? (step === 0 ? plan : []) : plan.slice(step, step + 1)
 
     if (toolCalls.length) {
+      if (toolCalls[0].name === 'delete') delta({ content: '准备删除工作文件。' })
       delta(
         {
           tool_calls: toolCalls.map((tool, index) => ({
@@ -106,7 +155,6 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
     } else {
       const turns = body.messages.filter((item) => item.role === 'user').length
       const text = last?.role === 'tool' ? `工具执行完成：${last.content}` : `第${turns}轮回复：${prompt}`
-      // 正文分两片下发，让用例覆盖增量合并而不是只看最终快照。
       delta({ content: text.slice(0, 5) })
       delta({ content: text.slice(5) }, 'stop')
     }

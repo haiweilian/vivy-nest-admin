@@ -7,11 +7,21 @@ import { Alert, Button, Skeleton } from 'antd'
 import type { GetRef } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { cancelChatRun, listChatMessage } from '@/apis/ai/chat'
-import type { AgentMessage, AgentModel, AgentRun, AgentSession, ChatRunParams } from '@/apis/ai/chat'
+import type {
+  AgentMessage,
+  AgentModel,
+  AgentRun,
+  AgentSession,
+  ChatApprovalDecision,
+  ChatQuestionAnswer,
+  ChatRunParams,
+} from '@/apis/ai/chat'
 import { mergeAgentMessages } from '../helpers'
 import type { ConversationState } from '../hooks/useConversations'
 import { AgentChatProvider } from '../provider'
 import Composer from './composer/Composer'
+import ComposerApproval from './composer/ComposerApproval'
+import ComposerQuestion from './composer/ComposerQuestion'
 import ModelPicker from './composer/ModelPicker'
 import Footer from './message/Footer'
 import Message from './message/Message'
@@ -109,7 +119,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     provider,
     conversationKey: session.id,
     requestPlaceholder: (params, { messages: current }) => {
-      if (params.resumeRunId) {
+      if ('resumeRunId' in params || 'respondRunId' in params) {
         const existing = current.find((item) => item.id === run?.assistantMessageId)
         if (existing) return existing
       }
@@ -117,7 +127,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
       return pendingMessage(session.id, 'streaming', null)
     },
     requestFallback: (params, info) => {
-      if (params.resumeRunId) {
+      if ('resumeRunId' in params) {
         return info.messageInfo?.message ?? pendingMessage(session.id, 'failed', '连接失败')
       }
 
@@ -184,7 +194,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
    * 订阅运行事件
    * run.started：服务端确认运行后才清掉本次提交的草稿，连接失败时保留用户输入；
    * 用户消息按服务端 ID 去重、按业务序号插入，不依赖事件到达位置
-   * run.finished：同步运行终态并把最新会话回写给目录
+   * run.finished：同步结束快照并更新会话目录
    */
   useEffect(() => {
     return provider.subscribe((event) => {
@@ -209,6 +219,8 @@ export default function Chat({ session, models, visible, onSession, onState }: P
           )
         })
       } else if (event.type === 'run.finished') {
+        submissionRef.current = false
+        setConnecting(false)
         setRun(event.run)
         setStopping(false)
         onSession(event.session)
@@ -246,7 +258,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     if (!target) return
 
     resumedRef.current = run.id
-    onReload(target.id, { modelId: run.modelId ?? '', clientRequestId: crypto.randomUUID(), resumeRunId: run.id })
+    onReload(target.id, { resumeRunId: run.id })
   }, [run, isRequesting, messages, onReload])
 
   // 流式增长与阅读位置由 Bubble.List 维护，只在重新显示或主动跟随时回到底部
@@ -259,22 +271,26 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     if (visible && !loading && window.matchMedia('(pointer: fine)').matches) senderRef.current?.focus({ cursor: 'end' })
   }, [visible, loading])
 
+  const assistant = messages.find((item) => item.message.id === run?.assistantMessageId)
+  const approval = assistant?.message.parts.find((part) => part.type === 'approval' && part.status === 'waiting')
+  const question = assistant?.message.parts.find((part) => part.type === 'question' && part.status === 'waiting')
+  const hasPendingInteraction = Boolean(approval || question)
+
   const running = run?.status === 'running'
-  const busy = running || isRequesting
+  const busy = running || hasPendingInteraction || isRequesting
   const hasMessages = messages.some((item) => item.message.role === 'user') || isRequesting
   const blank = loading || !hasMessages
+
+  const selected = models.find((item) => item.id === modelId) || models[0]
+  const retryable = run && ['failed', 'cancelled'].includes(run.status)
 
   // 只向会话目录同步状态摘要，避免每个文本增量都刷新整个历史列表
   useEffect(() => {
     onState(session.id, { blank, running: busy })
   }, [session.id, blank, busy, onState])
 
-  const selected = models.find((item) => item.id === modelId) || models[0]
-  const retryable = run && ['failed', 'cancelled'].includes(run.status)
-
   /** 发送消息；重试会新建一次服务端运行并保留旧回复，不走 SDK 的覆盖式重生成 */
   const send = (retry = false) => {
-    // SDK 的请求状态要等下一次渲染，同步 ref 先拦住 Enter 与按钮在同一帧的重复提交
     if (busy || submissionRef.current || loading || !selected || (!retry && !draft.trim())) return
 
     submissionRef.current = true
@@ -294,20 +310,30 @@ export default function Chat({ session, models, visible, onSession, onState }: P
 
   /** 停止只提交取消意图，继续接收最终快照；直接 abort 会丢掉服务端的收尾结果 */
   const stop = async () => {
-    if (!run || stopping) return
+    if (!run || stopping || (hasPendingInteraction && (isRequesting || submissionRef.current))) return
 
     setStopping(true)
 
     try {
       const result = await cancelChatRun(session.id, run.id)
-      setRun(result)
-
       if (result.status === 'running') return
+      await load(false)
     } catch {
       // 取消失败时回到可再次点击的状态，最终快照仍以流事件为准
     }
 
     setStopping(false)
+  }
+
+  /** 原助手消息接收中断恢复后的快照和后续增量。 */
+  const respond = (data: { decisions: ChatApprovalDecision[] } | { answers: ChatQuestionAnswer[] }) => {
+    if (!run || !assistant || isRequesting || stopping || submissionRef.current) return
+
+    submissionRef.current = true
+    resumedRef.current = null
+    setConnecting(true)
+    setError('')
+    onReload(assistant.id, { respondRunId: run.id, ...data })
   }
 
   /** 组装气泡列表；pending 占位只在请求进行中显示，操作栏只出现在非流式的助手回复上 */
@@ -321,7 +347,10 @@ export default function Chat({ session, models, visible, onSession, onState }: P
       streaming: item.status === 'streaming',
       loading: isRequesting && item.role === 'assistant' && item.status === 'streaming' && !item.parts.length,
       footer:
-        item.role === 'assistant' && item.id !== 'pending' && item.status !== 'streaming' ? (
+        item.role === 'assistant' &&
+        item.id !== 'pending' &&
+        item.status !== 'streaming' &&
+        !(hasPendingInteraction && item.id === assistant?.message.id) ? (
           <Footer
             value={item}
             retryDisabled={busy || !selected}
@@ -398,22 +427,42 @@ export default function Chat({ session, models, visible, onSession, onState }: P
 
         {stopping ? <div className="chat-input-hint">正在停止，等待服务端收尾…</div> : null}
 
-        {!models.length ? <Alert type="info" title="暂无启用模型，请联系管理员配置并启用模型" /> : null}
+        {!hasPendingInteraction && !models.length ? (
+          <Alert type="info" title="暂无启用模型，请联系管理员配置并启用模型" />
+        ) : null}
 
-        <Composer
-          senderRef={senderRef}
-          value={draft}
-          onChange={setDraft}
-          disabled={loading || !selected}
-          connecting={connecting}
-          running={running}
-          busy={busy}
-          stopping={stopping}
-          onSend={() => send()}
-          onStop={() => void stop()}
-        >
-          <ModelPicker models={models} value={selected?.id || ''} disabled={connecting} onChange={setModelId} />
-        </Composer>
+        {approval?.type === 'approval' ? (
+          <ComposerApproval
+            key={approval.id}
+            approval={approval}
+            busy={isRequesting || connecting || stopping}
+            onDecide={(decision) => respond({ decisions: [{ id: approval.id, decision }] })}
+            onStop={() => void stop()}
+          />
+        ) : question?.type === 'question' ? (
+          <ComposerQuestion
+            key={question.id}
+            question={question}
+            busy={isRequesting || connecting || stopping}
+            onAnswer={(answers) => respond({ answers })}
+            onStop={() => void stop()}
+          />
+        ) : (
+          <Composer
+            senderRef={senderRef}
+            value={draft}
+            onChange={setDraft}
+            disabled={loading || !selected}
+            connecting={connecting}
+            running={running}
+            busy={busy}
+            stopping={stopping}
+            onSend={() => send()}
+            onStop={() => void stop()}
+          >
+            <ModelPicker models={models} value={selected?.id || ''} disabled={connecting} onChange={setModelId} />
+          </Composer>
+        )}
       </div>
     </div>
   )

@@ -78,7 +78,13 @@ export default function ToolPart({ part }: { part: AgentToolPart }) {
     <details className="chat-trace" data-status={part.status}>
       <summary>
         <RightOutlined className="chat-trace-chevron" />
-        <TraceLine icon={icon} title={part.label} meta={stopText(part.status)} detail={part.detail} />
+        <TraceLine
+          icon={icon}
+          title={part.label}
+          meta={stopText(part.status)}
+          detail={part.detail}
+          shimmer={part.status === 'running'}
+        />
       </summary>
       <div className="chat-trace-body">
         {input && Object.keys(input).length ? (

@@ -149,15 +149,16 @@ X SDK 的 `ChatMessage` 是可自定义的泛型，可以保留 `AgentMessage` �
   → AgentMessageParts 按 part.id 和 type 渲染
 ```
 
-| 参考格式                       | Ant Design X 对应                               | 适配内容                                                                                    |
-| ------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `Conversation`                 | `Conversations`、`conversationKey`              | 服务端会话 ID 映射为会话 key，标题与操作接现有业务 API                                      |
-| `AgentMessage`                 | `MessageInfo<AgentMessage>`、`Bubble.List` item | SDK 外层 ID 与业务 message.id 分开；role 可将 assistant 映射为 ai；content 保留业务消息对象 |
-| `text` part                    | `XMarkdown`                                     | 渲染当前文本段，按业务流状态控制 streaming                                                  |
-| `reasoning` part               | `Think` 与自定义内容                            | 显示模型公开提供的内容、等待与耗时                                                          |
-| `tool` part                    | `ThoughtChain` + 工具结果组件                   | 状态、参数、输出与 artifact；复用按工具名称注册 renderer 的设计                             |
-| `todos` part                   | `ThoughtChain` 或任务列表                       | 将 pending/in_progress/completed 映射为展示状态                                             |
-| 后续引用、文件、图表、审批类型 | `Sources`、`FileCard`、现有图表/表格、审批 Card | 新增明确的业务 Schema 和 renderer；当前参考模块并未实现这些类型                             |
+| 参考格式         | Ant Design X 对应                               | 适配内容                                                                                    |
+| ---------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `Conversation`   | `Conversations`、`conversationKey`              | 服务端会话 ID 映射为会话 key，标题与操作接现有业务 API                                      |
+| `AgentMessage`   | `MessageInfo<AgentMessage>`、`Bubble.List` item | SDK 外层 ID 与业务 message.id 分开；role 可将 assistant 映射为 ai；content 保留业务消息对象 |
+| `text` part      | `XMarkdown`                                     | 渲染当前文本段，按业务流状态控制 streaming                                                  |
+| `reasoning` part | `Think` 与自定义内容                            | 显示模型公开提供的内容、等待与耗时                                                          |
+| `tool` part      | `ThoughtChain` + 工具结果组件                   | 状态、参数、输出与 artifact；复用按工具名称注册 renderer 的设计                             |
+| `todos` part     | `ThoughtChain` 或任务列表                       | 将 pending/in_progress/completed 映射为展示状态                                             |
+| `question` part  | Bot 消息的询问状态、输入区的询问卡片            | 逐题填写，提交后回到同一条助手消息                                                          |
+| `approval` part  | Bot 消息的审批状态、输入区的审批卡片            | 等待时替换 Sender，决定提交后回到同一条助手消息                                             |
 
 Provider 继承 `AbstractChatProvider`，实现请求参数、本地用户消息、响应消息的转换。正文和 part 快照可以借鉴 `applyAgentEvent` 中按 messageId/partId 更新的纯逻辑。SDK 的 `parser` 可生成展示数据，或直接使用 Bubble 的 `contentRender` 分派 parts；业务 Run 与会话元数据由运行协调层管理。
 
@@ -233,7 +234,7 @@ ChatModule 导入已有模型模块和三类 AI 业务实体，通过构造器�
 - AI 资源 ID 优先沿用模型的字符串 ID 方式；系统用户/部门 ID 按已有登录契约保存逻辑引用，不在本任务启动全仓 ID 迁移。参见 [BIGINT ID 评估](./bigint-id-review.md)。
 - PG 使用 JSONB 保存业务 parts 和必要的结构化上下文；checkpoint 序列化继续由 Saver 处理。
 - 查询和更新均结合会话/Run 属主，用户 ID 从可信登录态取得；不接受前端自报身份替代授权。
-- 发送与重试在事务内对会话行加 `FOR UPDATE`（TypeORM `pessimistic_write`），并发的第二个请求在锁上等待，拿到锁后重新检查运行槽再决定是否继续；PG 部分唯一索引约束同会话最多一个 running Run，作为绕过检查时的兜底。重命名与删除只做运行状态检查，不参与行锁。
+- 发送、重试、审批、停止与删除会话使用同一会话行锁。PG 部分唯一索引约束同会话最多一条 `running` 或仍有 `interrupt` 的运行。
 - 一期 Run 记录模型 ID 和必要执行信息；新尝试读取当前配置，已启动尝试保留本轮模型实例。详细非敏感型号快照按后续实际追溯需要增加。
 - 删除模型时保持历史消息和尝试，模型引用可置空；删除会话前检查运行状态，软删除不覆盖执行中的写入。
 
@@ -292,11 +293,18 @@ ChatModule 导入已有模型模块和三类 AI 业务实体，通过构造器�
 - **重放幂等**：`message.part` 是完整快照并按 `part.id` 覆盖，只有 `text.delta` / `reasoning.delta` 累加，所以重复订阅同一运行不会产生重复内容。新增内容段类型时必须保持「快照覆盖 + 增量累加」这条规则。
 - **断连宽限**：最后一条连接断开后才开始 15 秒计时（`CHAT_RESUME_GRACE_MS`），期间有连接接入即取消；到期仍无人接收才 `abort`，按取消收尾并落库。只要还有一条连接在，运行就不受其他连接断开影响。
 
-`resume` 不创建运行、不写业务数据，只给已有运行再挂一条连接，语义上是读取。仍然用 POST，是为了和其余三个接口共用同一条客户端通路：四次请求都走 `XRequest` 的 POST + SSE，请求体里的 `retryRunId` / `resumeRunId` 在发出前被摘掉并改写地址，区别只在 URL。分帧、消息累积和错误处理因此只有一份实现。
+`resume` 是读取入口，给已有运行挂一条连接或回放已保存的快照。发送、重试、续流和提交反馈共用 `XRequest` 的 POST + SSE。Provider 用 `retryRunId`、`resumeRunId` 或 `respondRunId` 选择地址，分帧、消息累积和错误处理沿用同一套实现。
 
 前端用 `useXChat` 的 `onReload` 接回，把流写回已存在的那条助手消息，不新增气泡；`requestPlaceholder` 沿用消息自身内容，首帧快照到达前不会闪空。发出前记下 `runId`，失败不回退重试、也不自动重连；接不回来就保留服务端快照，界面回落到「上次回复尚未收尾，可停止或重新加载」，由用户决定重新加载还是停止。
 
 开发环境还需注意链路差异：umi dev 代理（`http-proxy-middleware`）默认不会把客户端断连传给上游，导致「刷新后仍在跑」的假象。`vivy-react/config/proxy.ts` 对 `/api/ai/` 增加了 `onProxyRes`，在响应被提前关闭时销毁上游连接，使本地行为与生产 Nginx（`proxy_ignore_client_abort off`）一致。
+
+### 工具审批与询问
+
+- Agent 使用 LangChain 内置人机交互中间件，`interruptMode` 为 `per_call`。`delete` 暂停等待通过或拒绝，`ask_user` 暂停等待用户回答，一次询问可包含多道题。包含这两种工具中任一种的模型轮次只执行原调用顺序中的第一个工具，其余补「本轮未执行」的工具结果，交由模型重新发起。
+- `POST /ai/chat/sessions/:id/runs/:runId/respond` 继续原运行和助手消息。审批提交 `{"decisions":[{"id":"审批内容段 ID","decision":"approve"}]}`，一次提交一个决定，支持 `approve` 和 `reject`。询问提交 `{"answers":[{"id":"问题 ID","content":"答案"}]}`，一次提交当前询问的全部答案。请求体只提交 `decisions` 或 `answers` 其中一种，服务端按原助手消息中等待中的内容段决定走哪条分支。
+- 中断时记录 `completed` 运行和 `complete` 助手消息，消息段的题目、答案与审批结果保存在 `ai_chat_message.parts`，前端按 `status === 'waiting'` 的内容段切换输入区卡片，运行本身不额外下发交互类型。
+- `ai_chat_run.interrupt` 保留当前检查点与中断 ID，存在中断现场时拦截发送、重试和删除会话。继续使用 [初始化 SQL](../../sql/postgres/vivy-ai.sql) 中的表结构。
 
 ### 多连接与多端接收
 
@@ -334,18 +342,19 @@ ModelService.find() 是服务端连接读取入口，本身不检查启用状态
 
 以下为当前契约，客户端路径在表中路径前增加 `/api`，经已有分流进入 AI 应用：
 
-| 操作         | AI 应用路径                                     | 响应                        |
-| ------------ | ----------------------------------------------- | --------------------------- |
-| 聊天模型目录 | `GET /ai/chat/models`                           | 启用模型的展示字段          |
-| 会话列表     | `GET /ai/chat/sessions`                         | 当前用户会话                |
-| 创建会话     | `POST /ai/chat/sessions`                        | 新会话                      |
-| 名称修改     | `PUT /ai/chat/sessions/:id`                     | 更新后的标题/会话           |
-| 软删除会话   | `DELETE /ai/chat/sessions/:id`                  | 操作结果，运行中拒绝        |
-| 消息与状态   | `GET /ai/chat/sessions/:id/messages`            | 业务消息、active/latest Run |
-| 发送         | `POST /ai/chat/sessions/:id/runs`               | Run 的 SSE                  |
-| 重试         | `POST /ai/chat/sessions/:id/runs/:runId/retry`  | 新尝试的 SSE                |
-| 停止         | `POST /ai/chat/sessions/:id/runs/:runId/cancel` | 已接受的取消意图            |
-| 续流         | `POST /ai/chat/sessions/:id/runs/:runId/resume` | 先补快照再推增量的 SSE      |
+| 操作         | AI 应用路径                                      | 响应                        |
+| ------------ | ------------------------------------------------ | --------------------------- |
+| 聊天模型目录 | `GET /ai/chat/models`                            | 启用模型的展示字段          |
+| 会话列表     | `GET /ai/chat/sessions`                          | 当前用户会话                |
+| 创建会话     | `POST /ai/chat/sessions`                         | 新会话                      |
+| 名称修改     | `PUT /ai/chat/sessions/:id`                      | 更新后的标题/会话           |
+| 软删除会话   | `DELETE /ai/chat/sessions/:id`                   | 操作结果，运行中拒绝        |
+| 消息与状态   | `GET /ai/chat/sessions/:id/messages`             | 业务消息、active/latest Run |
+| 发送         | `POST /ai/chat/sessions/:id/runs`                | Run 的 SSE                  |
+| 重试         | `POST /ai/chat/sessions/:id/runs/:runId/retry`   | 新尝试的 SSE                |
+| 停止         | `POST /ai/chat/sessions/:id/runs/:runId/cancel`  | 已接受的取消意图            |
+| 续流         | `POST /ai/chat/sessions/:id/runs/:runId/resume`  | 先补快照再推增量的 SSE      |
+| 提交反馈     | `POST /ai/chat/sessions/:id/runs/:runId/respond` | 同一运行的续跑 SSE          |
 
 一期个人聊天入口复用已有 `ai:chat:use`，各路由再检查属主与运行状态；模型管理继续使用精确的 `ai:model:*` 权限项。新增菜单/按钮、角色关系和前端类型声明在系统 MySQL/前端同步，不自动给所有角色授权。需要跨用户的运行管理时再单独定义管理权限。
 

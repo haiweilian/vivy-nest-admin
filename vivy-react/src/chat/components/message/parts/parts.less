@@ -88,6 +88,29 @@
   border-left: 2px solid var(--chat-border);
 }
 
+/* ---------- 审批 ---------- */
+.chat-approval-detail {
+  display: grid;
+  gap: 4px;
+  white-space: pre-wrap;
+}
+
+/* ---------- 询问 ---------- */
+.chat-question-detail {
+  display: grid;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.chat-question-detail dt {
+  color: var(--chat-muted);
+}
+
+.chat-question-detail dd {
+  margin: 2px 0 0 14px;
+  white-space: pre-wrap;
+}
+
 /* ---------- 工具 ---------- */
 .chat-tool-output,
 .chat-tool-data pre {
@@ -166,6 +189,22 @@
   outline: 2px solid var(--chat-link);
   outline-offset: 2px;
   border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .chat-trace-title[data-shimmer='true'] {
+    color: transparent;
+    background: linear-gradient(100deg, var(--chat-muted) 38%, var(--chat-text) 50%, var(--chat-muted) 62%) 100% 0 /
+      260% 100%;
+    background-clip: text;
+    animation: chat-trace-shimmer 1s linear infinite;
+  }
+}
+
+@keyframes chat-trace-shimmer {
+  to {
+    background-position-x: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
