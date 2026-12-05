@@ -1,11 +1,15 @@
+import { fileURLToPath } from 'node:url'
 import { AIMessage, ToolMessage } from '@langchain/core/messages'
 import type { StructuredToolInterface } from '@langchain/core/tools'
 import type { BaseCheckpointSaver } from '@langchain/langgraph'
 import {
+  CompositeBackend,
   createFilesystemMiddleware,
   createPatchToolCallsMiddleware,
+  createSkillsMiddleware,
   createSummarizationMiddleware,
   createUnsupportedContentMiddleware,
+  FilesystemBackend,
   StateBackend,
 } from 'deepagents'
 import { createAgent, createMiddleware, humanInTheLoopMiddleware, todoListMiddleware } from 'langchain'
@@ -17,13 +21,22 @@ import type { AgentModelConfig } from './model.js'
 /** 需要用户反馈的工具。 */
 export const GATED_TOOLS = new Set<string>(['delete', askUserTool.name])
 
+/** 技能目录路径和配置。 */
+const skillsPath = '/skills/'
+const skillsBackend = new FilesystemBackend({
+  rootDir: fileURLToPath(new URL('../skills/', import.meta.url)),
+  virtualMode: true,
+})
+
 /** 显式组装单一业务助手及其工具和中间件。 */
 export function createChatAgent(
   config: AgentModelConfig,
   checkpointer: BaseCheckpointSaver,
   tools: StructuredToolInterface[]
 ) {
-  const backend = new StateBackend()
+  const backend = new CompositeBackend(new StateBackend(), {
+    [skillsPath]: skillsBackend,
+  })
 
   return createAgent({
     model: createAgentModel(config),
@@ -39,8 +52,13 @@ export function createChatAgent(
       '互不依赖的读取可以在同一轮一起调用；需要用户确认或写入的操作每次只调用一个，等结果返回后再继续。',
     ].join('\n'),
     middleware: [
-      // 工作文件工具，读写当前会话图状态。
-      createFilesystemMiddleware({ backend }),
+      // 工作文件保存在会话图状态中，内置技能目录只读。
+      createFilesystemMiddleware({
+        backend,
+        permissions: [{ operations: ['write'], paths: ['/skills', '/skills/**'], mode: 'deny' }],
+      }),
+      // 向模型提供技能名称和用途，由模型按需读取完整说明。
+      createSkillsMiddleware({ backend, sources: [skillsPath] }),
       // 上下文超限时转存旧消息并生成摘要。
       createSummarizationMiddleware({ backend }),
       // 补齐缺失的工具结果，保证调用与结果成对。

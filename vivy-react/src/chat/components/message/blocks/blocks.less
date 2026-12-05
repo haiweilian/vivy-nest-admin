@@ -1,0 +1,121 @@
+/* ---------- 表格 ---------- */
+.chat-table {
+  max-width: 100%;
+  margin: 12px 0 18px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+}
+
+.chat-table:focus-visible {
+  outline: 2px solid var(--chat-link);
+  outline-offset: 2px;
+}
+
+.chat-table table {
+  width: 100%;
+  min-width: 460px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.7;
+  border-collapse: collapse;
+}
+
+.chat-table :is(th, td) {
+  min-width: 5em;
+  padding: 9px 12px;
+  vertical-align: top;
+  text-align: left;
+  border-right: 1px solid var(--chat-border);
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.chat-table th {
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--chat-soft);
+}
+
+.chat-table :is(th, td):first-child {
+  white-space: nowrap;
+}
+
+.chat-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.chat-table :is(th, td):last-child {
+  border-right: 0;
+}
+
+.chat-table :is(th, td) p {
+  margin: 0;
+}
+
+/* ---------- 代码块 ---------- */
+.chat-code {
+  margin: 12px 0 16px;
+  font-size: 13px;
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+}
+
+.chat-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  font-size: 12px;
+  color: var(--chat-muted);
+  background: var(--chat-soft);
+  border-bottom: 1px solid var(--chat-border);
+}
+
+.chat-code-header .ant-btn {
+  color: var(--chat-muted);
+}
+
+.chat-code pre {
+  padding: 12px;
+  margin: 0;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  font-size: 13px;
+  line-height: 1.7;
+  scrollbar-width: thin;
+}
+
+.chat-code code {
+  padding: 0;
+  font-size: inherit;
+  white-space: pre;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+/* ---------- 图表 ---------- */
+.chat-chart {
+  min-width: 0;
+  padding: 12px;
+  margin: 12px 0 18px;
+  border: 1px solid var(--chat-border);
+  border-radius: 10px;
+}
+
+.chat-chart figcaption {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.chat-chart-tooltip {
+  color: var(--chat-text);
+}
+
+.chat-chart-note {
+  margin: 12px 0 18px;
+  font-size: 13px;
+  color: var(--chat-muted);
+}
