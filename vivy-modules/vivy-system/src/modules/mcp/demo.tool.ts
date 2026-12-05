@@ -11,7 +11,7 @@ export class DemoTool {
   /** 返回一条演示问候，用于验证 MCP 工具调用。 */
   @Tool({
     name: 'system_hello',
-    title: '获取系统问候',
+    annotations: { title: '获取系统问候' },
     description: '由 Vivy 系统服务返回一条问候，用于验证 MCP 调用。',
     inputSchema: helloSchema,
     outputSchema: z.object({ message: z.string() }),

@@ -333,7 +333,7 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
       expect(history.messages.at(-1)?.parts).toEqual(final.message.parts)
     })
 
-    it('uses a generic label for MCP tools without an annotated title', async () => {
+    it('uses the MCP tool name when no display title is available', async () => {
       const listTools = MCPAdapter.prototype.listTools
       vi.spyOn(MCPAdapter.prototype, 'listTools').mockImplementationOnce(async function (this: MCPAdapter) {
         const tools = await listTools.apply(this, [[]])
@@ -349,7 +349,7 @@ describe.skipIf(!url)('Chat runtime against real SDK and isolated PostgreSQL', (
         expect.objectContaining({
           type: 'tool',
           name: 'system_system_hello',
-          label: '调用 MCP 工具',
+          label: 'system_system_hello',
           status: 'completed',
           output: expect.stringContaining('你好，测试用户！'),
         })

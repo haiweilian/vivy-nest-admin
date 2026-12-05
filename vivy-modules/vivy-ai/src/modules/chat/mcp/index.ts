@@ -76,7 +76,7 @@ export async function loadMcpTools(mcp: MCPAdapter) {
       },
       {
         name: 'mcp_list_resources',
-        metadata: { label: '列出资源' },
+        metadata: { title: '列出资源' },
         description: '列出指定 MCP 服务的资源，或列出需要填充参数的资源 URI 模板。',
         schema: z.object({ server: serverSchema, templates: z.boolean().optional().describe('列出资源 URI 模板') }),
       }
@@ -92,7 +92,7 @@ export async function loadMcpTools(mcp: MCPAdapter) {
       },
       {
         name: 'mcp_read_resource',
-        metadata: { label: '读取资源' },
+        metadata: { title: '读取资源' },
         description: '读取指定 MCP 服务的资源，使用列表返回的 URI 或根据资源模板填充后的 URI。',
         schema: z.object({ server: serverSchema, uri: z.string() }),
       }
@@ -108,7 +108,7 @@ export async function loadMcpTools(mcp: MCPAdapter) {
       },
       {
         name: 'mcp_list_prompts',
-        metadata: { label: '列出提示词模板' },
+        metadata: { title: '列出提示词模板' },
         description: '按用户要求列出指定 MCP 服务提供的提示词模板及参数。',
         schema: z.object({ server: serverSchema }),
       }
@@ -124,7 +124,7 @@ export async function loadMcpTools(mcp: MCPAdapter) {
       },
       {
         name: 'mcp_get_prompt',
-        metadata: { label: '获取提示词模板' },
+        metadata: { title: '获取提示词模板' },
         description: '按用户要求获取指定 MCP 提示词，用该提示词的参数填充模板。',
         schema: z.object({
           server: serverSchema,

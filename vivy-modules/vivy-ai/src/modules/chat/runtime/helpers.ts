@@ -133,7 +133,7 @@ export function pendingInteraction(parts: AgentPart[]) {
 export function collectToolLabels(tools: readonly ToolLabelSource[]) {
   const labels = new Map(Object.entries(builtinToolLabels))
   for (const { name, metadata } of tools) {
-    const candidates = [metadata?.label, metadata?.title, asRecord(metadata?.annotations).title]
+    const candidates = [metadata?.title, asRecord(metadata?.annotations).title]
     const label = candidates.find(
       (value): value is string => typeof value === 'string' && /\p{Script=Han}/u.test(value)
     )
