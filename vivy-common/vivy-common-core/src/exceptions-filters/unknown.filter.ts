@@ -8,6 +8,7 @@ import {
   NotFoundException,
   RequestTimeoutException,
 } from '@nestjs/common'
+import { McpExecutionContext } from '@nestjs/mcp'
 import { Request, Response } from 'express'
 import { AjaxResult } from '../class/ajax-result.js'
 
@@ -19,22 +20,31 @@ export class UnknownExceptionFilter implements ExceptionFilter {
   private logger = new Logger(UnknownExceptionFilter.name)
 
   catch(exception: Error, host: ArgumentsHost) {
-    if (host.getType() !== 'http') throw exception
+    const type = host.getType<string>()
+    if (type !== 'http' && type !== 'mcp') throw exception
+    if (type === 'mcp' && exception?.name === 'ProtocolError') throw exception
 
-    const ctx = host.switchToHttp()
-    const request = ctx.getRequest<Request>()
-    const response = ctx.getResponse<Response>()
-    response.status(HttpStatus.OK)
+    const ctx = type === 'http' ? host.switchToHttp() : undefined
+    const request = ctx ? ctx.getRequest<Request>() : McpExecutionContext.create(host).getRequest<Request>()
+    if (!request) throw exception
+
+    const response = ctx?.getResponse<Response>()
+    response?.status(HttpStatus.OK)
+
+    const respond = (result: AjaxResult) => {
+      if (response) return response.json(result)
+      throw new HttpException(result.message, result.code)
+    }
 
     if (exception instanceof NotFoundException) {
-      return response.json(this.NotFoundException(exception, request))
+      return respond(this.NotFoundException(exception, request))
     }
 
     if (exception instanceof RequestTimeoutException) {
-      return response.json(this.RequestTimeoutException(exception, request))
+      return respond(this.RequestTimeoutException(exception, request))
     }
 
-    return response.json(this.DefaultException(exception, request))
+    return respond(this.DefaultException(exception, request))
   }
 
   /**

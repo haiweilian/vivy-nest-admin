@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus, Logger } from '@nestjs/common'
+import { McpExecutionContext } from '@nestjs/mcp'
 import { Request, Response } from 'express'
 import { AjaxResult } from '../class/ajax-result.js'
 import { NotPermissionException } from '../exceptions/auth/not-permission.exception.js'
@@ -14,26 +15,34 @@ export class ServiceExceptionFilter implements ExceptionFilter {
   private logger = new Logger(ServiceExceptionFilter.name)
 
   catch(exception: ServiceException, host: ArgumentsHost) {
-    if (host.getType() !== 'http') throw exception
+    const type = host.getType<string>()
+    if (type !== 'http' && type !== 'mcp') throw exception
 
-    const ctx = host.switchToHttp()
-    const request = ctx.getRequest<Request>()
-    const response = ctx.getResponse<Response>()
-    response.status(HttpStatus.OK)
+    const ctx = type === 'http' ? host.switchToHttp() : undefined
+    const request = ctx ? ctx.getRequest<Request>() : McpExecutionContext.create(host).getRequest<Request>()
+    if (!request) throw exception
+
+    const response = ctx?.getResponse<Response>()
+    response?.status(HttpStatus.OK)
+
+    const respond = (result: AjaxResult) => {
+      if (response) return response.json(result)
+      throw new ServiceException(result.message, result.code)
+    }
 
     if (exception instanceof NotRoleException) {
-      return response.json(this.NotRoleException(exception, request))
+      return respond(this.NotRoleException(exception, request))
     }
 
     if (exception instanceof NotPermissionException) {
-      return response.json(this.NotPermissionException(exception, request))
+      return respond(this.NotPermissionException(exception, request))
     }
 
     if (exception instanceof ValidatorException) {
-      return response.json(this.ValidatorException(exception, request))
+      return respond(this.ValidatorException(exception, request))
     }
 
-    return response.json(this.DefaultException(exception, request))
+    return respond(this.DefaultException(exception, request))
   }
 
   /**

@@ -11,7 +11,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
-    "@nestjs/mcp": "0.0.5",
+    "@nestjs/mcp": "1.0.0",
     "ali-oss": "^6.23.0",
     "archiver": "^8.0.0",
     "camelcase": "^10.0.0",
