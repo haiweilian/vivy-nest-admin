@@ -1,0 +1,235 @@
+:root {
+  --tiptap-image-upload-active: var(--tt-brand-color-500);
+  --tiptap-image-upload-progress-bg: var(--tt-brand-color-50);
+  --tiptap-image-upload-icon-bg: var(--tt-brand-color-500);
+  --tiptap-image-upload-text-color: var(--tt-gray-light-a-700);
+  --tiptap-image-upload-subtext-color: var(--tt-gray-light-a-400);
+  --tiptap-image-upload-border: var(--tt-gray-light-a-300);
+  --tiptap-image-upload-border-hover: var(--tt-gray-light-a-400);
+  --tiptap-image-upload-border-active: var(--tt-brand-color-500);
+  --tiptap-image-upload-icon-doc-bg: var(--tt-gray-light-a-200);
+  --tiptap-image-upload-icon-doc-border: var(--tt-gray-light-300);
+  --tiptap-image-upload-icon-color: var(--white);
+}
+
+.dark {
+  --tiptap-image-upload-active: var(--tt-brand-color-400);
+  --tiptap-image-upload-progress-bg: var(--tt-brand-color-900);
+  --tiptap-image-upload-icon-bg: var(--tt-brand-color-400);
+  --tiptap-image-upload-text-color: var(--tt-gray-dark-a-700);
+  --tiptap-image-upload-subtext-color: var(--tt-gray-dark-a-400);
+  --tiptap-image-upload-border: var(--tt-gray-dark-a-300);
+  --tiptap-image-upload-border-hover: var(--tt-gray-dark-a-400);
+  --tiptap-image-upload-border-active: var(--tt-brand-color-400);
+  --tiptap-image-upload-icon-doc-bg: var(--tt-gray-dark-a-200);
+  --tiptap-image-upload-icon-doc-border: var(--tt-gray-dark-300);
+  --tiptap-image-upload-icon-color: var(--black);
+}
+
+.tiptap-image-upload {
+  margin: 2rem 0;
+
+  input[type='file'] {
+    display: none;
+  }
+
+  .tiptap-image-upload-dropzone {
+    position: relative;
+    display: inline-flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 3.125rem;
+    height: 3.75rem; /* Safari */ /* IE 10 and IE 11 */
+    user-select: none;
+  }
+
+  .tiptap-image-upload-icon-container {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    background-color: var(--tiptap-image-upload-icon-bg);
+    border-radius: var(--tt-radius-lg, 0.75rem);
+  }
+
+  .tiptap-image-upload-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    color: var(--tiptap-image-upload-icon-color);
+  }
+
+  .tiptap-image-upload-dropzone-rect-primary {
+    position: absolute;
+    color: var(--tiptap-image-upload-icon-doc-bg);
+  }
+
+  .tiptap-image-upload-dropzone-rect-secondary {
+    position: absolute;
+    top: 0;
+    right: 0.25rem;
+    bottom: 0;
+    color: var(--tiptap-image-upload-icon-doc-border);
+  }
+
+  .tiptap-image-upload-text {
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: normal;
+    color: var(--tiptap-image-upload-text-color);
+
+    em {
+      font-style: normal;
+      text-decoration: underline;
+    }
+  }
+
+  .tiptap-image-upload-subtext {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: normal;
+    color: var(--tiptap-image-upload-subtext-color);
+  }
+
+  .tiptap-image-upload-drag-area {
+    position: relative;
+    padding: 2rem 1.5rem;
+    overflow: hidden;
+    text-align: center;
+    cursor: pointer;
+    border: 1.5px dashed var(--tiptap-image-upload-border);
+    border-radius: var(--tt-radius-md, 0.5rem);
+    transition: all 0.2s ease;
+
+    &:hover {
+      border-color: var(--tiptap-image-upload-border-hover);
+    }
+
+    &.drag-active {
+      background-color: rgb(var(--tiptap-image-upload-active-rgb, 0, 123, 255), 0.05);
+      border-color: var(--tiptap-image-upload-border-active);
+    }
+
+    &.drag-over {
+      background-color: rgb(var(--tiptap-image-upload-active-rgb, 0, 123, 255), 0.1);
+      border-color: var(--tiptap-image-upload-border-active);
+    }
+  }
+
+  .tiptap-image-upload-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    align-items: center;
+    justify-content: center; /* Safari */ /* IE 10 and IE 11 */
+    user-select: none;
+  }
+
+  .tiptap-image-upload-previews {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .tiptap-image-upload-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--tiptap-image-upload-border);
+
+    span {
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: var(--tiptap-image-upload-text-color);
+    }
+  }
+
+  // === Individual File Preview Styles ===
+  .tiptap-image-upload-preview {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--tt-radius-md, 0.5rem);
+
+    .tiptap-image-upload-progress {
+      position: absolute;
+      inset: 0;
+      background-color: var(--tiptap-image-upload-progress-bg);
+      transition: all 300ms ease-out;
+    }
+
+    .tiptap-image-upload-preview-content {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem;
+      border: 1px solid var(--tiptap-image-upload-border);
+      border-radius: var(--tt-radius-md, 0.5rem);
+    }
+
+    .tiptap-image-upload-file-info {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      height: 2rem;
+
+      .tiptap-image-upload-file-icon {
+        padding: 0.5rem;
+        background-color: var(--tiptap-image-upload-icon-bg);
+        border-radius: var(--tt-radius-lg, 0.75rem);
+
+        svg {
+          width: 0.875rem;
+          height: 0.875rem;
+          color: var(--tiptap-image-upload-icon-color);
+        }
+      }
+    }
+
+    .tiptap-image-upload-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tiptap-image-upload-actions {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+
+      .tiptap-image-upload-progress-text {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--tiptap-image-upload-border-active);
+      }
+    }
+  }
+}
+
+.tiptap.ProseMirror.ProseMirror-focused {
+  .ProseMirror-selectednode .tiptap-image-upload-drag-area {
+    border-color: var(--tiptap-image-upload-active);
+  }
+}
+
+@media (width <= 480px) {
+  .tiptap-image-upload {
+    .tiptap-image-upload-drag-area {
+      padding: 1.5rem 1rem;
+    }
+
+    .tiptap-image-upload-header {
+      flex-direction: column;
+      gap: 0.5rem;
+      align-items: flex-start;
+    }
+
+    .tiptap-image-upload-preview-content {
+      padding: 0.75rem;
+    }
+  }
+}

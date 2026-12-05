@@ -1,0 +1,462 @@
+/* ----------------------------------------------------------------
+-------------------- TIPTAP BUTTON STYLING ------------------------
+---------------------------------------------------------------- */
+
+.tiptap-button {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-feature-settings:
+    'salt' on,
+    'cv01' on;
+  line-height: 1.15;
+  border: none;
+  border-radius: var(--tt-radius-lg, 0.75rem);
+  transition-timing-function: var(--tt-transition-easing-default);
+  transition-duration: var(--tt-transition-duration-default);
+  transition-property: background, color, opacity;
+
+  // focus-visible
+  &:focus-visible {
+    outline: none;
+  }
+
+  // Keyboard focus outside toolbars and menus, which mark their focused item
+  // with data-focus-visible or data-highlighted and a background instead.
+  // The check variant draws its own ring.
+  &:focus-visible:not([data-focus-visible], [data-highlighted], [data-variant='check']) {
+    outline: 2px solid var(--tt-brand-color-500);
+    outline-offset: 2px;
+  }
+
+  &[data-highlighted='true'],
+  &[data-focus-visible='true'] {
+    color: var(--tt-button-hover-text-color);
+    background-color: var(--tt-button-hover-bg-color);
+    // outline: 2px solid var(--tt-button-active-icon-color);
+  }
+
+  &[data-weight='small'] {
+    width: 1.5rem;
+    min-width: 1.5rem;
+    padding-right: 0;
+    padding-left: 0;
+  }
+
+  /* button size large */
+  &[data-size='large'] {
+    min-width: 2.375rem;
+    height: 2.375rem;
+    padding: 0.625rem;
+    font-size: 0.9375rem;
+  }
+
+  /* button size compact (28px), a step between small and default */
+  &[data-size='compact'] {
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0.625rem 0.438rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.2;
+    border-radius: var(--tt-radius-md, 0.5rem);
+  }
+
+  /* button size small */
+  &[data-size='small'] {
+    min-width: 1.5rem;
+    height: 1.5rem;
+    padding: 0.3125rem;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    border-radius: var(--tt-radius-md, 0.5rem);
+  }
+
+  /* trim / expand text of the button */
+  .tiptap-button-text {
+    flex-grow: 1;
+    padding: 0 0.125rem;
+    line-height: 1.5rem;
+    text-align: left;
+  }
+
+  &[data-text-trim='on'] {
+    .tiptap-button-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  /* global icon settings */
+  .tiptap-button-icon,
+  .tiptap-button-icon-sub,
+  .tiptap-button-dropdown-arrows,
+  .tiptap-button-dropdown-small {
+    flex-shrink: 0;
+  }
+
+  /* standard icon, what is used */
+  .tiptap-button-icon {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &[data-size='large'] .tiptap-button-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  &[data-size='compact'] .tiptap-button-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  &[data-size='small'] .tiptap-button-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  /* if 2 icons are used and this icon should be more subtle */
+  .tiptap-button-icon-sub {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  &[data-size='large'] .tiptap-button-icon-sub {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  &[data-size='compact'] .tiptap-button-icon-sub {
+    width: 0.9375rem;
+    height: 0.9375rem;
+  }
+
+  &[data-size='small'] .tiptap-button-icon-sub {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  /* dropdown menus or arrows that are slightly smaller */
+  .tiptap-button-dropdown-arrows {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  &[data-size='large'] .tiptap-button-dropdown-arrows {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  &[data-size='compact'] .tiptap-button-dropdown-arrows {
+    width: 0.6875rem;
+    height: 0.6875rem;
+  }
+
+  &[data-size='small'] .tiptap-button-dropdown-arrows {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  /* dropdown menu for icon buttons only */
+  .tiptap-button-dropdown-small {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+
+  &[data-size='large'] .tiptap-button-dropdown-small {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  &[data-size='compact'] .tiptap-button-dropdown-small {
+    width: 0.5625rem;
+    height: 0.5625rem;
+  }
+
+  &[data-size='small'] .tiptap-button-dropdown-small {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+
+  /* button only has icons */
+  &:has(> svg):not(:has(> :not(svg))) {
+    gap: 0.125rem;
+
+    &[data-size='large'],
+    &[data-size='compact'],
+    &[data-size='small'] {
+      gap: 0.125rem;
+    }
+  }
+
+  /* button only has 2 icons and one of them is dropdown small */
+  &:has(> svg:nth-of-type(2)):has(> .tiptap-button-dropdown-small):not(
+      :has(> svg:nth-of-type(3)),
+      :has(> .tiptap-button-text)
+    ) {
+    gap: 0;
+    padding-right: 0.25rem;
+
+    &[data-size='large'] {
+      padding-right: 0.375rem;
+    }
+
+    &[data-size='small'] {
+      padding-right: 0.25rem;
+    }
+  }
+
+  /* Emoji is used in a button */
+  .tiptap-button-emoji {
+    display: flex;
+    justify-content: center;
+    width: 1rem;
+  }
+
+  &[data-size='large'] .tiptap-button-emoji {
+    width: 1.125rem;
+  }
+
+  &[data-size='compact'] .tiptap-button-emoji {
+    width: 0.9375rem;
+  }
+
+  &[data-size='small'] .tiptap-button-emoji {
+    width: 0.875rem;
+  }
+
+  /* Checkbox-style toggle button */
+  &[data-variant='check'] {
+    justify-content: flex-start;
+    width: 100%;
+    cursor: pointer;
+
+    .tiptap-button-text {
+      padding: 0;
+    }
+
+    .tiptap-button-check {
+      display: grid;
+      flex-shrink: 0;
+      place-content: center;
+      width: 1rem;
+      height: 1rem;
+      margin-left: auto;
+      color: transparent;
+      background-color: var(--tt-button-check-bg-color);
+      border: 1px solid var(--tt-button-check-border-color);
+      border-radius: 0.25rem;
+      transition-timing-function: var(--tt-transition-easing-default);
+      transition-duration: var(--tt-transition-duration-default);
+      transition-property: background-color, border-color, color;
+
+      > svg {
+        width: 0.875rem;
+        height: 0.875rem;
+      }
+    }
+
+    &:hover:not([disabled], [aria-checked='true'], [aria-checked='mixed']) .tiptap-button-check {
+      background-color: var(--tt-button-check-hover-bg-color);
+      border-color: var(--tt-button-check-hover-border-color);
+    }
+
+    &[aria-checked='true'],
+    &[aria-checked='mixed'] {
+      color: var(--tt-button-check-checked-text-color);
+
+      .tiptap-button-check {
+        color: var(--tt-button-check-checked-icon-color);
+        background-color: var(--tt-button-check-checked-bg-color);
+        border-color: var(--tt-button-check-checked-border-color);
+      }
+    }
+
+    &[aria-checked='mixed'] {
+      .tiptap-button-check {
+        &::after {
+          width: 0.5rem;
+          height: 0.125rem;
+          content: '';
+          background-color: currentcolor;
+          border-radius: 999px;
+        }
+
+        > svg {
+          display: none;
+        }
+      }
+    }
+
+    &:focus-visible {
+      box-shadow: 0 0 0 3px var(--tt-button-check-focus-ring-color);
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+}
+
+/* --------------------------------------------
+----------- BUTTON COLOR SETTINGS -------------
+-------------------------------------------- */
+
+.tiptap-button {
+  color: var(--tt-button-default-text-color);
+  background-color: var(--tt-button-default-bg-color);
+
+  .tiptap-button-icon {
+    color: var(--tt-button-default-icon-color);
+  }
+
+  .tiptap-button-icon-sub {
+    color: var(--tt-button-default-icon-sub-color);
+  }
+
+  .tiptap-button-dropdown-arrows {
+    color: var(--tt-button-default-dropdown-arrows-color);
+  }
+
+  .tiptap-button-dropdown-small {
+    color: var(--tt-button-default-dropdown-arrows-color);
+  }
+
+  /* hover state of a button */
+  &:hover:not([data-active-item='true'], [disabled]),
+  &[data-active-item='true']:not([disabled]),
+  &[data-highlighted]:not([disabled], [data-highlighted='false']) {
+    color: var(--tt-button-hover-text-color);
+    background-color: var(--tt-button-hover-bg-color);
+
+    .tiptap-button-icon {
+      color: var(--tt-button-hover-icon-color);
+    }
+
+    .tiptap-button-icon-sub {
+      color: var(--tt-button-hover-icon-sub-color);
+    }
+
+    .tiptap-button-dropdown-arrows,
+    .tiptap-button-dropdown-small {
+      color: var(--tt-button-hover-dropdown-arrows-color);
+    }
+  }
+
+  /* Active state of a button */
+  &[data-active-state='on']:not([disabled]),
+  &[data-state='open']:not([disabled]) {
+    color: var(--tt-button-active-text-color);
+    background-color: var(--tt-button-active-bg-color);
+
+    .tiptap-button-icon {
+      color: var(--tt-button-active-icon-color);
+    }
+
+    .tiptap-button-icon-sub {
+      color: var(--tt-button-active-icon-sub-color);
+    }
+
+    .tiptap-button-dropdown-arrows,
+    .tiptap-button-dropdown-small {
+      color: var(--tt-button-active-dropdown-arrows-color);
+    }
+
+    &:hover {
+      background-color: var(--tt-button-active-hover-bg-color);
+    }
+
+    /* Emphasized */
+    &[data-appearance='emphasized'] {
+      color: var(--tt-button-active-text-color-emphasized);
+      background-color: var(--tt-button-active-bg-color-emphasized);
+
+      .tiptap-button-icon {
+        color: var(--tt-button-active-icon-color-emphasized);
+      }
+
+      .tiptap-button-icon-sub {
+        color: var(--tt-button-active-icon-sub-color-emphasized);
+      }
+
+      .tiptap-button-dropdown-arrows,
+      .tiptap-button-dropdown-small {
+        color: var(--tt-button-active-dropdown-arrows-color-emphasized);
+      }
+
+      &:hover {
+        background-color: var(--tt-button-active-hover-bg-color-emphasized);
+      }
+    }
+
+    /* Subdued */
+    &[data-appearance='subdued'] {
+      color: var(--tt-button-active-text-color-subdued);
+      background-color: var(--tt-button-active-bg-color-subdued);
+
+      .tiptap-button-icon {
+        color: var(--tt-button-active-icon-color-subdued);
+      }
+
+      .tiptap-button-icon-sub {
+        color: var(--tt-button-active-icon-sub-color-subdued);
+      }
+
+      .tiptap-button-dropdown-arrows,
+      .tiptap-button-dropdown-small {
+        color: var(--tt-button-active-dropdown-arrows-color-subdued);
+      }
+
+      &:hover {
+        background-color: var(--tt-button-active-hover-bg-color-subdued);
+
+        .tiptap-button-icon {
+          color: var(--tt-button-active-icon-color-subdued);
+        }
+      }
+    }
+  }
+
+  &:disabled {
+    color: var(--tt-button-disabled-text-color);
+    background-color: var(--tt-button-disabled-bg-color);
+
+    .tiptap-button-icon {
+      color: var(--tt-button-disabled-icon-color);
+    }
+  }
+
+  /* Outline draws its hairline as an inset shadow: the button has no border
+     of its own, and a real one would grow the box by a pixel per side. The
+     border follows the same states as the fill above. */
+  &[data-style='outline'] {
+    box-shadow: inset 0 0 0 1px var(--tt-button-outline-border-color);
+    transition-property: background, color, opacity, box-shadow;
+
+    &:hover:not([disabled]),
+    &[data-highlighted]:not([disabled], [data-highlighted='false']) {
+      box-shadow: inset 0 0 0 1px var(--tt-button-outline-hover-border-color);
+    }
+
+    &[data-active-state='on']:not([disabled]),
+    &[data-state='open']:not([disabled]) {
+      box-shadow: inset 0 0 0 1px var(--tt-button-outline-active-border-color);
+
+      &[data-appearance='emphasized'] {
+        box-shadow: inset 0 0 0 1px var(--tt-button-outline-active-border-color-emphasized);
+      }
+    }
+
+    &:disabled {
+      box-shadow: inset 0 0 0 1px var(--tt-button-outline-disabled-border-color);
+    }
+  }
+}

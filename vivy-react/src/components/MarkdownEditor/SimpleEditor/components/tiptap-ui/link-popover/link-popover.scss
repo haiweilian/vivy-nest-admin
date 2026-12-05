@@ -1,0 +1,14 @@
+.tiptap-link-input {
+  /* Clamp the input */
+  min-width: 12rem;
+  padding-right: 0;
+  text-overflow: ellipsis;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  border: none;
+
+  &:focus {
+    overflow: visible;
+    text-overflow: clip;
+  }
+}

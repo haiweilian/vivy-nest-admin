@@ -1,0 +1,95 @@
+:root {
+  --tt-toolbar-height: 2.75rem;
+  --tt-safe-area-bottom: env(safe-area-inset-bottom, 0px);
+  --tt-toolbar-bg-color: var(--white);
+  --tt-toolbar-border-color: var(--tt-gray-light-a-100);
+}
+
+.dark {
+  --tt-toolbar-bg-color: var(--black);
+  --tt-toolbar-border-color: var(--tt-gray-dark-a-50);
+}
+
+.tiptap-toolbar {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+
+  &-group {
+    display: flex;
+    gap: 0.125rem;
+    align-items: center;
+
+    &:empty {
+      display: none;
+    }
+
+    &:empty + .tiptap-separator,
+    .tiptap-separator + &:empty {
+      display: none;
+    }
+  }
+
+  &[data-variant='fixed'] {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    width: 100%;
+    min-height: var(--tt-toolbar-height);
+    padding: 0 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    background: var(--tt-toolbar-bg-color);
+    border-bottom: 1px solid var(--tt-toolbar-border-color);
+    -webkit-overflow-scrolling: touch;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    @media (width <= 480px) {
+      position: absolute;
+      top: auto;
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      height: calc(var(--tt-toolbar-height) + var(--tt-safe-area-bottom));
+      padding: 0 0.5rem var(--tt-safe-area-bottom);
+      border-top: 1px solid var(--tt-toolbar-border-color);
+      border-bottom: none;
+
+      .tiptap-toolbar-group {
+        flex: 0 0 auto;
+      }
+    }
+  }
+
+  &[data-variant='floating'] {
+    --tt-toolbar-padding: 0.125rem;
+    --tt-toolbar-border-width: 1px;
+
+    padding: 0.188rem;
+    overflow: hidden;
+    outline: none;
+    background-color: var(--tt-toolbar-bg-color);
+    border: var(--tt-toolbar-border-width) solid var(--tt-toolbar-border-color);
+    border-radius: calc(var(--tt-toolbar-padding) + var(--tt-radius-lg) + var(--tt-toolbar-border-width));
+    box-shadow: var(--tt-shadow-elevated-md);
+
+    &[data-plain='true'] {
+      padding: 0;
+      background-color: transparent;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+
+    @media screen and (width <= 480px) {
+      width: 100%;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+}

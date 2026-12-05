@@ -1,0 +1,95 @@
+@import 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap';
+
+body:has(.simple-editor-wrapper) {
+  --tt-toolbar-height: 44px;
+  --tt-theme-text: var(--tt-gray-light-900);
+
+  padding: 0;
+  overscroll-behavior-y: none;
+  font-family: Inter, sans-serif;
+  font-style: normal;
+  font-weight: 400;
+  font-optical-sizing: auto;
+  color: var(--tt-theme-text);
+
+  .dark & {
+    --tt-theme-text: var(--tt-gray-dark-900);
+  }
+}
+
+html:has(.simple-editor-wrapper),
+body:has(.simple-editor-wrapper) {
+  overscroll-behavior-x: none;
+}
+
+html:has(.simple-editor-wrapper),
+body:has(.simple-editor-wrapper),
+#root:has(.simple-editor-wrapper),
+#app:has(.simple-editor-wrapper) {
+  height: 100%;
+  background-color: var(--tt-bg-color);
+}
+
+body:has(.simple-editor-wrapper) ::-webkit-scrollbar {
+  width: 0.25rem;
+}
+
+body:has(.simple-editor-wrapper) * {
+  scrollbar-color: var(--tt-scrollbar-color) transparent;
+  scrollbar-width: thin;
+}
+
+body:has(.simple-editor-wrapper) ::-webkit-scrollbar-thumb {
+  background-color: var(--tt-scrollbar-color);
+  border-radius: 9999px;
+}
+
+body:has(.simple-editor-wrapper) ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tiptap.ProseMirror {
+  font-family: 'DM Sans', sans-serif;
+}
+
+.simple-editor-wrapper {
+  width: 100vw;
+  height: 100vh;
+  overflow: auto;
+}
+
+.simple-editor-search-and-replace {
+  position: fixed;
+  top: calc(var(--tt-toolbar-height) + 0.5rem);
+  right: 0.5rem;
+  z-index: 51;
+  max-height: calc(100dvh - var(--tt-toolbar-height) - 1rem);
+}
+
+.simple-editor-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: 648px;
+  height: 100%;
+  margin: 0 auto;
+}
+
+.simple-editor-content .tiptap.ProseMirror.simple-editor {
+  flex: 1;
+  padding: 3rem 3rem 30vh;
+}
+
+@media screen and (width <= 480px) {
+  .simple-editor-search-and-replace {
+    top: 0.5rem;
+    left: 0.5rem;
+    width: auto;
+    max-height: calc(100dvh - 1rem);
+  }
+
+  .simple-editor-content .tiptap.ProseMirror.simple-editor {
+    padding: 1rem 1.5rem 30vh;
+  }
+}

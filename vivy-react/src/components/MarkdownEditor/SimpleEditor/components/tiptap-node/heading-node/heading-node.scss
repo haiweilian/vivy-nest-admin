@@ -1,0 +1,48 @@
+/* =====================
+     HEADINGS
+     ===================== */
+.tiptap.ProseMirror {
+  h1,
+  h2,
+  h3,
+  h4 {
+    position: relative;
+    font-style: inherit;
+    color: inherit;
+  }
+
+  > h1:first-child,
+  > h2:first-child,
+  > h3:first-child,
+  > h4:first-child,
+  > .ProseMirror-widget + h1,
+  > .ProseMirror-widget + h2,
+  > .ProseMirror-widget + h3,
+  > .ProseMirror-widget + h4 {
+    margin-top: 0;
+  }
+
+  h1 {
+    margin-top: 3em;
+    font-size: 1.5em;
+    font-weight: 700;
+  }
+
+  h2 {
+    margin-top: 2.5em;
+    font-size: 1.25em;
+    font-weight: 700;
+  }
+
+  h3 {
+    margin-top: 2em;
+    font-size: 1.125em;
+    font-weight: 600;
+  }
+
+  h4 {
+    margin-top: 2em;
+    font-size: 1em;
+    font-weight: 600;
+  }
+}
