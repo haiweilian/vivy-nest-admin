@@ -76,8 +76,8 @@ export const LinkButton = forwardRef<HTMLButtonElement, ButtonProps>(({ classNam
       variant="ghost"
       role="button"
       tabIndex={-1}
-      aria-label="Link"
-      tooltip="Link"
+      aria-label="链接"
+      tooltip="链接"
       ref={ref}
       {...props}
     >
@@ -115,7 +115,8 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
         <CardItemGroup orientation="horizontal">
           <Input
             type="url"
-            placeholder="Paste a link..."
+            placeholder="输入或粘贴链接"
+            aria-label="链接地址"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={handleKeyDown}
@@ -127,7 +128,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
           />
 
           <ButtonGroup>
-            <Button type="button" onClick={setLink} title="Apply link" disabled={!url && !isActive} variant="ghost">
+            <Button type="button" onClick={setLink} title="应用链接" disabled={!url && !isActive} variant="ghost">
               <CornerDownLeftIcon className="tiptap-button-icon" />
             </Button>
           </ButtonGroup>
@@ -139,7 +140,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
               <Button
                 type="button"
                 onClick={openLink}
-                title="Open in new window"
+                title="在新窗口打开链接"
                 disabled={!url && !isActive}
                 variant="ghost"
               >
@@ -148,13 +149,7 @@ const LinkMain: React.FC<LinkMainProps> = ({ url, setUrl, setLink, removeLink, o
             </ButtonGroup>
 
             <ButtonGroup>
-              <Button
-                type="button"
-                onClick={removeLink}
-                title="Remove link"
-                disabled={!url && !isActive}
-                variant="ghost"
-              >
+              <Button type="button" onClick={removeLink} title="移除链接" disabled={!url && !isActive} variant="ghost">
                 <TrashIcon className="tiptap-button-icon" />
               </Button>
             </ButtonGroup>

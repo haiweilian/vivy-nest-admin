@@ -2,11 +2,12 @@ import { DeleteOutlined, PlusOutlined } from '@ant-design/icons'
 import type { ActionType, ProColumns } from '@ant-design/pro-components'
 import { ProTable } from '@ant-design/pro-components'
 import { useModel, Access, useAccess } from '@umijs/max'
-import { Button, Popconfirm } from 'antd'
+import { Button, Drawer, Popconfirm } from 'antd'
 import { useRef, useState } from 'react'
 import { listNotice, deleteNotice } from '@/apis/system/notice'
 import type { NoticeModel } from '@/apis/system/notice'
 import { DictTag } from '@/components/Dict'
+import MarkdownViewer from '@/components/MarkdownEditor/MarkdownViewer'
 import UpdateForm from './components/UpdateForm'
 
 const Notice = () => {
@@ -14,6 +15,7 @@ const Notice = () => {
   const actionRef = useRef<ActionType>(null)
   const [record, setRecord] = useState<NoticeModel>()
   const [updateOpen, setUpdateOpen] = useState(false)
+  const [viewedNotice, setViewedNotice] = useState<NoticeModel>()
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([])
 
   /**
@@ -56,11 +58,6 @@ const Notice = () => {
       },
     },
     {
-      title: '公告内容',
-      dataIndex: 'noticeContent',
-      search: false,
-    },
-    {
       title: '公告状态',
       dataIndex: 'status',
       search: false,
@@ -75,6 +72,9 @@ const Notice = () => {
       valueType: 'option',
       key: 'option',
       render: (_, record) => [
+        <Button key="view" type="link" onClick={() => setViewedNotice(record)}>
+          查看
+        </Button>,
         <Access key="update" accessible={hasPermission('system:notice:update')}>
           <Button
             type="link"
@@ -155,6 +155,15 @@ const Notice = () => {
         onOpenChange={setUpdateOpen}
         onFinish={async () => actionRef.current?.reload()}
       />
+
+      <Drawer
+        title={viewedNotice?.noticeTitle}
+        open={!!viewedNotice}
+        size={900}
+        onClose={() => setViewedNotice(undefined)}
+      >
+        {viewedNotice && <MarkdownViewer content={viewedNotice.noticeContent} />}
+      </Drawer>
     </>
   )
 }

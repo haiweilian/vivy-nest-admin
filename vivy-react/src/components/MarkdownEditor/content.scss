@@ -1,0 +1,27 @@
+@use './SimpleEditor/styles/variables';
+@use './SimpleEditor/components/tiptap-node/blockquote-node/blockquote-node';
+@use './SimpleEditor/components/tiptap-node/code-block-node/code-block-node';
+@use './SimpleEditor/components/tiptap-node/horizontal-rule-node/horizontal-rule-node';
+@use './SimpleEditor/components/tiptap-node/list-node/list-node';
+@use './SimpleEditor/components/tiptap-node/image-node/image-node';
+@use './SimpleEditor/components/tiptap-node/heading-node/heading-node';
+@use './SimpleEditor/components/tiptap-node/paragraph-node/paragraph-node';
+
+.markdown-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  pre {
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+
+  mark {
+    color: inherit;
+    background-color: var(--tt-color-highlight-yellow);
+  }
+
+  li[data-type='taskItem'] input:disabled + span {
+    cursor: default;
+  }
+}

@@ -81,7 +81,7 @@ function useFileUpload(options: UploadOptions) {
 
   const uploadFile = async (file: File): Promise<string | null> => {
     if (file.size > options.maxSize) {
-      const error = new Error(`File size exceeds maximum allowed (${options.maxSize / 1024 / 1024}MB)`)
+      const error = new Error(`图片大小不能超过 ${options.maxSize / 1024 / 1024} MB`)
       options.onError?.(error)
       return null
     }
@@ -101,7 +101,7 @@ function useFileUpload(options: UploadOptions) {
 
     try {
       if (!options.upload) {
-        throw new Error('Upload function is not defined')
+        throw new Error('图片上传功能未配置')
       }
 
       const url = await options.upload(
@@ -114,7 +114,7 @@ function useFileUpload(options: UploadOptions) {
         abortController.signal
       )
 
-      if (!url) throw new Error('Upload failed: No URL returned')
+      if (!url) throw new Error('上传失败，未返回图片地址')
 
       if (!abortController.signal.aborted) {
         setFileItems((prev) =>
@@ -130,7 +130,7 @@ function useFileUpload(options: UploadOptions) {
         setFileItems((prev) =>
           prev.map((item) => (item.id === fileId ? { ...item, status: 'error', progress: 0 } : item))
         )
-        options.onError?.(error instanceof Error ? error : new Error('Upload failed'))
+        options.onError?.(error instanceof Error ? error : new Error('图片上传失败'))
       }
       return null
     }
@@ -138,12 +138,12 @@ function useFileUpload(options: UploadOptions) {
 
   const uploadFiles = async (files: File[]): Promise<string[]> => {
     if (!files || files.length === 0) {
-      options.onError?.(new Error('No files to upload'))
+      options.onError?.(new Error('请选择要上传的图片'))
       return []
     }
 
     if (options.limit && files.length > options.limit) {
-      options.onError?.(new Error(`Maximum ${options.limit} file${options.limit === 1 ? '' : 's'} allowed`))
+      options.onError?.(new Error(`每次最多上传 ${options.limit} 张图片`))
       return []
     }
 
@@ -326,9 +326,9 @@ interface ImageUploadPreviewProps {
  */
 const ImageUploadPreview: React.FC<ImageUploadPreviewProps> = ({ fileItem, onRemove }) => {
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes'
+    if (bytes === 0) return '0 字节'
     const k = 1024
-    const sizes = ['Bytes', 'KB', 'MB', 'GB']
+    const sizes = ['字节', 'KB', 'MB', 'GB']
     const i = Math.floor(Math.log(bytes) / Math.log(k))
     return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`
   }
@@ -356,6 +356,7 @@ const ImageUploadPreview: React.FC<ImageUploadPreviewProps> = ({ fileItem, onRem
           <Button
             type="button"
             variant="ghost"
+            aria-label="移除图片"
             onClick={(e) => {
               e.stopPropagation()
               onRemove()
@@ -381,10 +382,10 @@ const DropZoneContent: React.FC<{ maxSize: number; limit: number }> = ({ maxSize
 
     <div className="tiptap-image-upload-content">
       <span className="tiptap-image-upload-text">
-        <em>Click to upload</em> or drag and drop
+        <em>点击上传</em>或拖放图片到此处
       </span>
       <span className="tiptap-image-upload-subtext">
-        Maximum {limit} file{limit === 1 ? '' : 's'}, {maxSize / 1024 / 1024}MB each.
+        最多上传 {limit} 张图片，每张不超过 {maxSize / 1024 / 1024} MB
       </span>
     </div>
   </>
@@ -441,7 +442,7 @@ export const ImageUploadNode: React.FC<NodeViewProps> = (props) => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files
     if (!files || files.length === 0) {
-      extension.options.onError?.(new Error('No file selected'))
+      extension.options.onError?.(new Error('尚未选择图片'))
       return
     }
     handleUpload(Array.from(files))
@@ -468,7 +469,7 @@ export const ImageUploadNode: React.FC<NodeViewProps> = (props) => {
         <div className="tiptap-image-upload-previews">
           {fileItems.length > 1 && (
             <div className="tiptap-image-upload-header">
-              <span>Uploading {fileItems.length} files</span>
+              <span>上传队列（{fileItems.length} 张图片）</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -477,7 +478,7 @@ export const ImageUploadNode: React.FC<NodeViewProps> = (props) => {
                   clearAllFiles()
                 }}
               >
-                Clear All
+                全部移除
               </Button>
             </div>
           )}
@@ -492,6 +493,7 @@ export const ImageUploadNode: React.FC<NodeViewProps> = (props) => {
         name="file"
         accept={accept}
         type="file"
+        aria-label="选择图片"
         multiple={limit > 1}
         onChange={handleChange}
         onClick={(e: React.MouseEvent<HTMLInputElement>) => e.stopPropagation()}

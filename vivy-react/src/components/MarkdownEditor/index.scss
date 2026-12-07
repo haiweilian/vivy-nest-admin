@@ -1,0 +1,51 @@
+@use './SimpleEditor/styles/keyframe-animations';
+
+.markdown-editor {
+  min-width: 0;
+  min-height: 14rem;
+  color: var(--tt-gray-light-900);
+  background-color: var(--tt-bg-color);
+  border: 1px solid var(--tt-border-color);
+  border-radius: var(--tt-radius-md);
+
+  .tiptap-toolbar[data-variant='fixed'] {
+    position: static;
+    flex-wrap: wrap;
+    height: auto;
+    padding: 0.25rem 0.5rem;
+    border-top: 0;
+    border-bottom: 1px solid var(--tt-toolbar-border-color);
+    border-radius: var(--tt-radius-md) var(--tt-radius-md) 0 0;
+  }
+
+  .markdown-content {
+    min-height: 14rem;
+    max-height: 28rem;
+    padding: 0.75rem;
+    overflow-y: auto;
+  }
+
+  .tiptap-search-replace {
+    max-width: calc(100% - 1rem);
+    margin: 0.5rem 0.5rem 0 auto;
+  }
+
+  &[data-status='error'] {
+    border-color: var(--ant-color-error, #ff4d4f);
+  }
+
+  &:focus-within:not([data-status='error']) {
+    border-color: var(--ant-color-primary, var(--tt-brand-color-500));
+  }
+}
+
+.dark .markdown-editor {
+  color: var(--tt-gray-dark-900);
+}
+
+.tiptap-dropdown-menu-content,
+.tiptap-dropdown-menu-sub-content,
+.tiptap-popover,
+.tiptap-tooltip {
+  z-index: calc(var(--ant-z-index-popup-base, 1000) + 100);
+}

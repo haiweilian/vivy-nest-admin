@@ -491,7 +491,7 @@ export function useSearchAndReplace(config?: UseSearchAndReplaceConfig) {
     applySearch,
     suspendSearch,
     clearSearch,
-    label: 'Search and replace',
+    label: '查找和替换',
     shortcutKeys: SEARCH_AND_REPLACE_SHORTCUT_KEY,
     Icon: SearchIcon,
   }

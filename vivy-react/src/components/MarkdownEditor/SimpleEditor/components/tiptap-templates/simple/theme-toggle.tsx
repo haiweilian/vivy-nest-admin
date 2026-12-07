@@ -29,7 +29,7 @@ export function ThemeToggle() {
   const toggleDarkMode = () => setIsDarkMode((isDark) => !isDark)
 
   return (
-    <Button onClick={toggleDarkMode} aria-label={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`} variant="ghost">
+    <Button onClick={toggleDarkMode} aria-label={isDarkMode ? '切换到浅色模式' : '切换到深色模式'} variant="ghost">
       {isDarkMode ? <MoonStarIcon className="tiptap-button-icon" /> : <SunIcon className="tiptap-button-icon" />}
     </Button>
   )

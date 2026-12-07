@@ -9,7 +9,7 @@ import {
   {{~#if (isIn htmlTypeList 'radio')}}ProFormRadio,{{/if}}
   {{~#if (isIn htmlTypeList 'checkbox')}}ProFormCheckbox,{{/if}}
 } from '@ant-design/pro-components'
-{{#if (isIn htmlTypeList 'editor')}}import { ProFormWangEditor } from '@/components/WangEditor'{{/if}}
+{{#if (isIn htmlTypeList 'editor')}}import { ProFormMarkdownEditor } from '@/components/MarkdownEditor'{{/if}}
 import { {{~#if dictColumn}} useModel, {{~/if}} useRequest } from '@umijs/max'
 import { useCallback, useEffect, useRef } from 'react'
 import { add{{businessNamePascalCase}}, update{{businessNamePascalCase}}, info{{businessNamePascalCase}} } from '@/apis/system/{{businessNameKebabCase}}'
@@ -162,7 +162,7 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
     />
     {{/if}}
     {{#if (isEqual column.htmlType 'editor')}}
-    <ProFormWangEditor
+    <ProFormMarkdownEditor
       name="{{column.fieldName}}"
       label="{{column.fieldLabel}}"
       {{#if (isRequire column.isRequired)}}

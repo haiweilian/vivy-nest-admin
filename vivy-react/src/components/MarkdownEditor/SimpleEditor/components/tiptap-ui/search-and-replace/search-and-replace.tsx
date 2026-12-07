@@ -84,9 +84,9 @@ function isModKey(event: React.KeyboardEvent): boolean {
 const REGEX_DOCS_URL = 'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Regular_expressions'
 
 const REGEX_SEARCH_EXAMPLES = [
-  { label: 'Any middle letter:', pattern: 'c.t' },
-  { label: 'Either term:', pattern: 'cat|tiptap' },
-  { label: 'Uppercase or lowercase C:', pattern: '[Cc]at' },
+  { label: '匹配任意中间字符：', pattern: 'c.t' },
+  { label: '匹配其中一个词：', pattern: 'cat|tiptap' },
+  { label: '匹配大写或小写的 C：', pattern: '[Cc]at' },
 ]
 
 const REGEX_REPLACE_EXAMPLES = [
@@ -139,8 +139,8 @@ export const SearchAndReplaceButton = forwardRef<HTMLButtonElement, ButtonProps>
         variant="ghost"
         role="button"
         tabIndex={-1}
-        aria-label="Search and replace"
-        tooltip="Search and replace"
+        aria-label="查找和替换"
+        tooltip="查找和替换"
         shortcutKeys={SEARCH_AND_REPLACE_SHORTCUT_KEY}
         ref={ref}
         {...props}
@@ -415,7 +415,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
         className={cn('tiptap-search-replace', className)}
         data-open={open ? 'true' : 'false'}
         role="dialog"
-        aria-label="Search and replace"
+        aria-label="查找和替换"
         onKeyDown={handlePanelKeyDown}
         ref={composedPanelRef}
         {...divProps}
@@ -434,8 +434,8 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                   variant="ghost"
                   size="small"
                   disabled={!canNavigate}
-                  aria-label="Previous result"
-                  tooltip="Previous result"
+                  aria-label="上一个结果"
+                  tooltip="上一个结果"
                   shortcutKeys={PREVIOUS_RESULT_SHORTCUT_KEY}
                   onClick={goToPrevious}
                 >
@@ -449,8 +449,8 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                   variant="ghost"
                   size="small"
                   disabled={!canNavigate}
-                  aria-label="Next result"
-                  tooltip="Next result"
+                  aria-label="下一个结果"
+                  tooltip="下一个结果"
                   shortcutKeys={NEXT_RESULT_SHORTCUT_KEY}
                   onClick={goToNext}
                 >
@@ -465,8 +465,8 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                 data-search-replace-action="close"
                 variant="ghost"
                 size="small"
-                aria-label="Close"
-                tooltip="Close"
+                aria-label="关闭查找和替换"
+                tooltip="关闭查找和替换"
                 shortcutKeys="esc"
                 onClick={onClose}
               >
@@ -482,8 +482,8 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
               <InputGroup className="tiptap-search-replace-input-group">
                 <InputGroupInput
                   data-field="search-query"
-                  placeholder="Search"
-                  aria-label="Search"
+                  placeholder="查找内容"
+                  aria-label="查找内容"
                   value={searchTerm}
                   autoFocus={open && autoFocusSearch}
                   autoComplete="off"
@@ -505,8 +505,8 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
               <InputGroup className="tiptap-search-replace-input-group">
                 <InputGroupInput
                   data-field="replace-query"
-                  placeholder="Replace"
-                  aria-label="Replace"
+                  placeholder="替换为"
+                  aria-label="替换为"
                   value={replaceTerm}
                   autoComplete="off"
                   autoCorrect="off"
@@ -534,7 +534,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                 onClick={toggleCaseSensitive}
               >
                 <CaseSensitiveIcon className="tiptap-button-icon" aria-hidden="true" />
-                <span className="tiptap-button-text">Match case</span>
+                <span className="tiptap-button-text">区分大小写</span>
               </Button>
 
               <Button
@@ -546,7 +546,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                 onClick={toggleWholeWord}
               >
                 <WholeWordIcon className="tiptap-button-icon" aria-hidden="true" />
-                <span className="tiptap-button-text">Whole words</span>
+                <span className="tiptap-button-text">全字匹配</span>
               </Button>
             </div>
           </div>
@@ -555,14 +555,14 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
 
           <div className="tiptap-search-replace-regex-toggle">
             <label data-option="use-regex" className="tiptap-search-replace-regex-toggle-row">
-              <span className="tiptap-search-replace-regex-toggle-label">Use regular expression</span>
+              <span className="tiptap-search-replace-regex-toggle-label">使用正则表达式</span>
               <Switch checked={useRegex} onCheckedChange={toggleUseRegex} disabled={!canSearch} />
             </label>
 
             {useRegex && (
               <div className="tiptap-search-replace-regex-help">
                 <div className="tiptap-search-replace-regex-help-section">
-                  <span className="tiptap-search-replace-regex-help-label">Try a search pattern</span>
+                  <span className="tiptap-search-replace-regex-help-label">查找示例</span>
 
                   <ButtonGroup orientation="vertical" className="tiptap-search-replace-regex-example-list">
                     {REGEX_SEARCH_EXAMPLES.map(({ label, pattern }) => (
@@ -576,7 +576,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                 <Separator orientation="horizontal" className="tiptap-search-replace-regex-help-separator" />
 
                 <div className="tiptap-search-replace-regex-help-section">
-                  <span className="tiptap-search-replace-regex-help-label">Try search and replace</span>
+                  <span className="tiptap-search-replace-regex-help-label">替换示例</span>
 
                   <ButtonGroup orientation="vertical" className="tiptap-search-replace-regex-example-list">
                     {REGEX_REPLACE_EXAMPLES.map(({ pattern, replacement }) => (
@@ -585,7 +585,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                         pattern={pattern}
                         onApply={() => applyRegexExample(pattern, replacement)}
                       >
-                        <code>{pattern}</code> to <code>{replacement}</code>
+                        将 <code>{pattern}</code> 替换为 <code>{replacement}</code>
                       </RegexExampleButton>
                     ))}
                   </ButtonGroup>
@@ -597,7 +597,7 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Learn about regular expressions
+                    了解正则表达式
                     <ExternalLinkIcon className="tiptap-search-replace-regex-docs-link-icon" aria-hidden="true" />
                   </a>
                 </div>
@@ -615,10 +615,10 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                 type="button"
                 data-search-replace-action="replace"
                 disabled={!canReplace}
-                aria-label="Replace current result"
+                aria-label="替换当前结果"
                 onClick={replaceCurrent}
               >
-                Replace
+                替换
               </Button>
             </ButtonGroup>
             <ButtonGroup>
@@ -626,10 +626,10 @@ export const SearchAndReplace = forwardRef<HTMLDivElement, SearchAndReplaceProps
                 type="button"
                 data-search-replace-action="replace-all"
                 disabled={!canReplaceAll}
-                aria-label="Replace all results"
+                aria-label="替换全部结果"
                 onClick={replaceAll}
               >
-                Replace all
+                全部替换
               </Button>
             </ButtonGroup>
           </ButtonGroup>

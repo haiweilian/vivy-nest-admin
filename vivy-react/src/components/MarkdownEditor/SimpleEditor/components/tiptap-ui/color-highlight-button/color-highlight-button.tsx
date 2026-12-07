@@ -89,7 +89,7 @@ export const ColorHighlightButton = forwardRef<HTMLButtonElement, ColorHighlight
       editor,
       highlightColor,
       useColorValue,
-      label: text || `Toggle highlight (${highlightColor})`,
+      label: text || '切换高亮',
       hideWhenUnavailable,
       mode,
       onApplied,

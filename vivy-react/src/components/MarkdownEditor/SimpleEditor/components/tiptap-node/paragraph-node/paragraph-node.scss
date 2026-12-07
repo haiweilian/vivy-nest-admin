@@ -165,7 +165,7 @@
 
 .is-empty.with-slash[data-placeholder]:has(> .ProseMirror-trailingBreak:only-child)::before {
   font-style: italic;
-  content: "Write, type '/' for commands…";
+  content: '请输入正文，输入 / 查看命令';
 }
 
 .is-empty[data-placeholder]:has(> .ProseMirror-trailingBreak:only-child)::before {

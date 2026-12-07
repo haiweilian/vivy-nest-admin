@@ -62,8 +62,8 @@ export const ColorHighlightPopoverButton = forwardRef<HTMLButtonElement, ButtonP
       data-appearance="default"
       role="button"
       tabIndex={-1}
-      aria-label="Highlight text"
-      tooltip="Highlight"
+      aria-label="高亮文本"
+      tooltip="高亮"
       ref={ref}
       {...props}
     >
@@ -89,7 +89,7 @@ export function ColorHighlightPopoverContent({
   const isMobile = useIsBreakpoint()
   const containerRef = useRef<HTMLDivElement>(null)
 
-  const menuItems = useMemo(() => [...colors, { label: 'Remove highlight', value: 'none' }], [colors])
+  const menuItems = useMemo(() => [...colors, { label: '移除高亮', value: 'none' }], [colors])
 
   const { selectedIndex } = useMenuNavigation({
     containerRef,
@@ -116,7 +116,7 @@ export function ColorHighlightPopoverContent({
                   editor={editor}
                   highlightColor={useColorValue ? color.colorValue : color.value}
                   tooltip={color.label}
-                  aria-label={`${color.label} highlight color`}
+                  aria-label={`${color.label}高亮`}
                   tabIndex={index === selectedIndex ? 0 : -1}
                   data-highlighted={selectedIndex === index}
                   useColorValue={useColorValue}
@@ -128,8 +128,8 @@ export function ColorHighlightPopoverContent({
           <ButtonGroup>
             <Button
               onClick={handleRemoveHighlight}
-              aria-label="Remove highlight"
-              tooltip="Remove highlight"
+              aria-label="移除高亮"
+              tooltip="移除高亮"
               tabIndex={selectedIndex === colors.length ? 0 : -1}
               type="button"
               role="menuitem"
@@ -184,7 +184,7 @@ export function ColorHighlightPopover({
           <Icon className="tiptap-button-icon" />
         </ColorHighlightPopoverButton>
       </PopoverTrigger>
-      <PopoverContent aria-label="Highlight colors">
+      <PopoverContent aria-label="高亮颜色">
         <ColorHighlightPopoverContent editor={editor} colors={colors} useColorValue={useColorValue} />
       </PopoverContent>
     </Popover>

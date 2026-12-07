@@ -43,7 +43,7 @@ const htmlTypeOptions: DefaultOptionType[] = [
   { label: '复选框', value: 'checkbox' },
   { label: '日期控件', value: 'datetime' },
   { label: '上传控件', value: 'upload' },
-  { label: '富文本控件', value: 'editor' },
+  { label: '富文本控件（Markdown）', value: 'editor' },
 ]
 
 const checkboxOptions: DefaultOptionType[] = [{ label: '', value: '1' }]

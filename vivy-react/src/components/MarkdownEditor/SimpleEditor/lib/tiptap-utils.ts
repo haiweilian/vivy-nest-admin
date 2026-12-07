@@ -388,18 +388,18 @@ export const handleImageUpload = async (
 ): Promise<string> => {
   // Validate file
   if (!file) {
-    throw new Error('No file provided')
+    throw new Error('请选择要上传的图片')
   }
 
   if (file.size > MAX_FILE_SIZE) {
-    throw new Error(`File size exceeds maximum allowed (${MAX_FILE_SIZE / (1024 * 1024)}MB)`)
+    throw new Error(`图片大小不能超过 ${MAX_FILE_SIZE / (1024 * 1024)} MB`)
   }
 
   // For demo/testing: Simulate upload progress. In production, replace the following code
   // with your own upload implementation.
   for (let progress = 0; progress <= 100; progress += 10) {
     if (abortSignal?.aborted) {
-      throw new Error('Upload cancelled')
+      throw new Error('已取消上传')
     }
     await new Promise((resolve) => setTimeout(resolve, 500))
     onProgress?.({ progress })

@@ -35,10 +35,11 @@ export function fileUseOptions() {
 /**
  * 单个文件上传
  */
-export function uploadFile(data: FormData) {
+export function uploadFile(data: FormData, signal?: AbortSignal) {
   return request<string>(`/files/upload`, {
     method: RequestEnum.POST,
     data,
+    signal,
     headers: {
       'Content-Type': ContentTypeEnum.FORM_DATA,
     },

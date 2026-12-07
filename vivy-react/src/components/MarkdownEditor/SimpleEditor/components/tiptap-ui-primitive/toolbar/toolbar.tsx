@@ -175,7 +175,7 @@ export const Toolbar = forwardRef<HTMLDivElement, ToolbarProps>(
       <div
         ref={composedRef}
         role="toolbar"
-        aria-label="toolbar"
+        aria-label="编辑工具栏"
         data-variant={variant}
         className={cn('tiptap-toolbar', className)}
         {...props}

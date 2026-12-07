@@ -11,7 +11,7 @@ export interface NoticeModel {
   /** 公告类型（1通知 2公告） */
   noticeType: string
 
-  /** 公告内容 */
+  /** 公告正文（Markdown） */
   noticeContent: string
 
   /** 公告状态（0正常 1关闭） */

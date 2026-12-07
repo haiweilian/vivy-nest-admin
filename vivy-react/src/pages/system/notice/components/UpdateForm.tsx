@@ -10,7 +10,7 @@ import { useModel, useRequest } from '@umijs/max'
 import { useCallback, useEffect, useRef } from 'react'
 import { addNotice, updateNotice, infoNotice } from '@/apis/system/notice'
 import type { CreateNoticeParams, NoticeModel } from '@/apis/system/notice'
-import { ProFormWangEditor } from '@/components/WangEditor'
+import { ProFormMarkdownEditor } from '@/components/MarkdownEditor'
 
 interface UpdateFormProps extends DrawerFormProps {
   record?: NoticeModel
@@ -29,7 +29,7 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
   /**
    * 获取初始化数据
    */
-  const { run: runInfoNotice } = useRequest(infoNotice, {
+  const { run: runInfoNotice, cancel: cancelInfoNotice } = useRequest(infoNotice, {
     manual: true,
     onSuccess(data) {
       formRef.current?.setFieldsValue(data)
@@ -41,8 +41,10 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
   }, [record, runInfoNotice])
 
   useEffect(() => {
-    if (open) handleInitial()
-  }, [open, handleInitial])
+    if (!open) return
+    handleInitial()
+    return cancelInfoNotice
+  }, [open, handleInitial, cancelInfoNotice])
 
   /**
    * 提交表单
@@ -84,7 +86,7 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
         rules={[{ required: true }]}
         fieldProps={{ options: toSelect(sysNormalDisable) }}
       />
-      <ProFormWangEditor name="noticeContent" label="公告内容" rules={[{ required: true }]} />
+      <ProFormMarkdownEditor name="noticeContent" label="公告内容" rules={[{ required: true }]} />
     </DrawerForm>
   )
 }

@@ -83,9 +83,9 @@ export const HeadingDropdownMenu = forwardRef<HTMLButtonElement, HeadingDropdown
             tabIndex={-1}
             disabled={!canToggle}
             data-disabled={!canToggle}
-            aria-label="Format text as heading"
+            aria-label="设置标题级别"
             aria-pressed={isActive}
-            tooltip="Heading"
+            tooltip="标题"
             {...buttonProps}
             ref={ref}
           >
@@ -104,7 +104,7 @@ export const HeadingDropdownMenu = forwardRef<HTMLButtonElement, HeadingDropdown
           <DropdownMenuGroup>
             {levels.map((level) => (
               <DropdownMenuItem key={`heading-${level}`} asChild>
-                <HeadingButton editor={editor} level={level} text={`Heading ${level}`} showTooltip={false} />
+                <HeadingButton editor={editor} level={level} text={`标题 ${level}`} showTooltip={false} />
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>

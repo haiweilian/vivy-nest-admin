@@ -116,7 +116,7 @@ const MainToolbarContent = ({
       <ToolbarSeparator />
 
       <ToolbarGroup>
-        <ImageUploadButton text="Add" />
+        <ImageUploadButton text="图片" />
       </ToolbarGroup>
 
       <Spacer />
@@ -139,7 +139,7 @@ const MainToolbarContent = ({
 const MobileToolbarContent = ({ type, onBack }: { type: 'highlighter' | 'link'; onBack: () => void }) => (
   <>
     <ToolbarGroup>
-      <Button variant="ghost" onClick={onBack}>
+      <Button variant="ghost" aria-label="返回工具栏" onClick={onBack}>
         <ArrowLeftIcon className="tiptap-button-icon" />
         {type === 'highlighter' ? (
           <HighlighterIcon className="tiptap-button-icon" />
@@ -170,7 +170,7 @@ export function SimpleEditor() {
         autocomplete: 'off',
         autocorrect: 'off',
         autocapitalize: 'off',
-        'aria-label': 'Main content area, start typing to enter text.',
+        'aria-label': '正文编辑区域，输入文字开始编辑',
         class: 'simple-editor',
       },
     },

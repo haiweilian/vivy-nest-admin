@@ -51,6 +51,16 @@ export const markIcons = {
   subscript: SubscriptIcon,
 }
 
+const markLabels: Record<Mark, string> = {
+  bold: '加粗',
+  italic: '斜体',
+  underline: '下划线',
+  strike: '删除线',
+  code: '行内代码',
+  superscript: '上标',
+  subscript: '下标',
+}
+
 export const MARK_SHORTCUT_KEYS: Record<Mark, string> = {
   bold: 'mod+b',
   italic: 'mod+i',
@@ -116,7 +126,7 @@ export function shouldShowButton(props: { editor: Editor | null; type: Mark; hid
  * Gets the formatted mark name
  */
 export function getFormattedMarkName(type: Mark): string {
-  return type.charAt(0).toUpperCase() + type.slice(1)
+  return markLabels[type]
 }
 
 /**
