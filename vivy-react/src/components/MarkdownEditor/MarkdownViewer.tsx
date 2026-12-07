@@ -1,6 +1,7 @@
 import { renderToReactElement } from '@tiptap/static-renderer/pm/react'
 import { useMemo } from 'react'
 import { markdownExtensions, markdownManager } from './markdown'
+import { useMarkdownTheme } from './theme'
 import './content.scss'
 
 const options: NonNullable<Parameters<typeof renderToReactElement>[0]['options']> = {
@@ -18,6 +19,7 @@ const options: NonNullable<Parameters<typeof renderToReactElement>[0]['options']
 }
 
 export default function MarkdownViewer({ content }: { content: string }) {
+  const themeStyle = useMarkdownTheme()
   const rendered = useMemo(
     () =>
       renderToReactElement({
@@ -28,5 +30,9 @@ export default function MarkdownViewer({ content }: { content: string }) {
     [content]
   )
 
-  return <div className="markdown-content tiptap ProseMirror readonly">{rendered}</div>
+  return (
+    <div className="markdown-content tiptap ProseMirror readonly" style={themeStyle}>
+      {rendered}
+    </div>
+  )
 }

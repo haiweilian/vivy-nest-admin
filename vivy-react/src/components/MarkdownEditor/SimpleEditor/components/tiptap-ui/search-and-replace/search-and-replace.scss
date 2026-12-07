@@ -275,9 +275,9 @@
    concerns (keeping the scrolled-to match clear of sticky chrome) are the
    consumer's — e.g. pass `scrollIntoViewOptions={{ block: "center" }}`. */
 .find-and-replace-result {
-  background-color: color-mix(in srgb, var(--tt-brand-color-300) 20%, transparent);
+  background-color: color-mix(in srgb, var(--tt-brand-color-500) 20%, transparent);
 }
 
 .find-and-replace-result-current {
-  background-color: color-mix(in srgb, var(--tt-color-green-base) 40%, transparent);
+  background-color: color-mix(in srgb, var(--tt-brand-color-500) 40%, transparent);
 }

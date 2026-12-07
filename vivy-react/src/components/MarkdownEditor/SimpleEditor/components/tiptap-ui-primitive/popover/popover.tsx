@@ -1,4 +1,6 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover'
+import { useContext } from 'react'
+import { MarkdownThemeContext } from '../../../../theme'
 import { cn } from '../../../lib/tiptap-utils'
 import './popover.scss'
 
@@ -12,16 +14,20 @@ function PopoverTrigger({ ...props }: React.ComponentProps<typeof PopoverPrimiti
 
 function PopoverContent({
   className,
+  style,
   align = 'center',
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+  const themeStyle = useContext(MarkdownThemeContext)
+
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
         align={align}
         sideOffset={sideOffset}
         className={cn('tiptap-popover', className)}
+        style={{ ...themeStyle, ...style }}
         {...props}
       />
     </PopoverPrimitive.Portal>

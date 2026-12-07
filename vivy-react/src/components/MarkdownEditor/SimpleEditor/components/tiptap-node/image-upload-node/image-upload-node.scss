@@ -1,33 +1,27 @@
-:root {
+.tiptap-image-upload {
   --tiptap-image-upload-active: var(--tt-brand-color-500);
   --tiptap-image-upload-progress-bg: var(--tt-brand-color-50);
-  --tiptap-image-upload-icon-bg: var(--tt-brand-color-500);
   --tiptap-image-upload-text-color: var(--tt-gray-light-a-700);
   --tiptap-image-upload-subtext-color: var(--tt-gray-light-a-400);
   --tiptap-image-upload-border: var(--tt-gray-light-a-300);
   --tiptap-image-upload-border-hover: var(--tt-gray-light-a-400);
-  --tiptap-image-upload-border-active: var(--tt-brand-color-500);
   --tiptap-image-upload-icon-doc-bg: var(--tt-gray-light-a-200);
   --tiptap-image-upload-icon-doc-border: var(--tt-gray-light-300);
   --tiptap-image-upload-icon-color: var(--white);
-}
 
-.dark {
-  --tiptap-image-upload-active: var(--tt-brand-color-400);
-  --tiptap-image-upload-progress-bg: var(--tt-brand-color-900);
-  --tiptap-image-upload-icon-bg: var(--tt-brand-color-400);
-  --tiptap-image-upload-text-color: var(--tt-gray-dark-a-700);
-  --tiptap-image-upload-subtext-color: var(--tt-gray-dark-a-400);
-  --tiptap-image-upload-border: var(--tt-gray-dark-a-300);
-  --tiptap-image-upload-border-hover: var(--tt-gray-dark-a-400);
-  --tiptap-image-upload-border-active: var(--tt-brand-color-400);
-  --tiptap-image-upload-icon-doc-bg: var(--tt-gray-dark-a-200);
-  --tiptap-image-upload-icon-doc-border: var(--tt-gray-dark-300);
-  --tiptap-image-upload-icon-color: var(--black);
-}
-
-.tiptap-image-upload {
   margin: 2rem 0;
+
+  .dark & {
+    --tiptap-image-upload-active: var(--tt-brand-color-400);
+    --tiptap-image-upload-progress-bg: var(--tt-brand-color-900);
+    --tiptap-image-upload-text-color: var(--tt-gray-dark-a-700);
+    --tiptap-image-upload-subtext-color: var(--tt-gray-dark-a-400);
+    --tiptap-image-upload-border: var(--tt-gray-dark-a-300);
+    --tiptap-image-upload-border-hover: var(--tt-gray-dark-a-400);
+    --tiptap-image-upload-icon-doc-bg: var(--tt-gray-dark-a-200);
+    --tiptap-image-upload-icon-doc-border: var(--tt-gray-dark-300);
+    --tiptap-image-upload-icon-color: var(--black);
+  }
 
   input[type='file'] {
     display: none;
@@ -52,7 +46,7 @@
     justify-content: center;
     width: 1.75rem;
     height: 1.75rem;
-    background-color: var(--tiptap-image-upload-icon-bg);
+    background-color: var(--tiptap-image-upload-active);
     border-radius: var(--tt-radius-lg, 0.75rem);
   }
 
@@ -109,13 +103,13 @@
     }
 
     &.drag-active {
-      background-color: rgb(var(--tiptap-image-upload-active-rgb, 0, 123, 255), 0.05);
-      border-color: var(--tiptap-image-upload-border-active);
+      background-color: color-mix(in srgb, var(--tiptap-image-upload-active) 5%, transparent);
+      border-color: var(--tiptap-image-upload-active);
     }
 
     &.drag-over {
-      background-color: rgb(var(--tiptap-image-upload-active-rgb, 0, 123, 255), 0.1);
-      border-color: var(--tiptap-image-upload-border-active);
+      background-color: color-mix(in srgb, var(--tiptap-image-upload-active) 10%, transparent);
+      border-color: var(--tiptap-image-upload-active);
     }
   }
 
@@ -180,7 +174,7 @@
 
       .tiptap-image-upload-file-icon {
         padding: 0.5rem;
-        background-color: var(--tiptap-image-upload-icon-bg);
+        background-color: var(--tiptap-image-upload-active);
         border-radius: var(--tt-radius-lg, 0.75rem);
 
         svg {
@@ -204,7 +198,7 @@
       .tiptap-image-upload-progress-text {
         font-size: 0.75rem;
         font-weight: 600;
-        color: var(--tiptap-image-upload-border-active);
+        color: var(--tiptap-image-upload-active);
       }
     }
   }

@@ -1,18 +1,9 @@
-:root {
+.tiptap-switch {
   --tiptap-switch-track: var(--tt-gray-light-a-300);
   --tiptap-switch-track-checked: var(--tt-brand-color-500);
   --tiptap-switch-thumb: var(--white);
   --tiptap-switch-ring: var(--tt-brand-color-500);
-}
 
-.dark {
-  --tiptap-switch-track: var(--tt-gray-dark-a-300);
-  --tiptap-switch-track-checked: var(--tt-brand-color-500);
-  --tiptap-switch-thumb: var(--white);
-  --tiptap-switch-ring: var(--tt-brand-color-500);
-}
-
-.tiptap-switch {
   position: relative;
   display: inline-flex;
   flex-shrink: 0;
@@ -26,6 +17,10 @@
     background-color 150ms ease,
     box-shadow 150ms ease,
     border-color 150ms ease;
+
+  .dark & {
+    --tiptap-switch-track: var(--tt-gray-dark-a-300);
+  }
 
   /* Enlarged invisible hit area (after:-inset-x-3 after:-inset-y-2). */
   &::after {

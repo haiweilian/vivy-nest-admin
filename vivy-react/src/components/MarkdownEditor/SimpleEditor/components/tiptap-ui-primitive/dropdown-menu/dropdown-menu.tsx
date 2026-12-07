@@ -1,4 +1,6 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu'
+import { useContext } from 'react'
+import { MarkdownThemeContext } from '../../../../theme'
 import { cn } from '../../../lib/tiptap-utils'
 import { CheckIcon } from '../../tiptap-icons/check-icon'
 
@@ -18,10 +20,13 @@ function DropdownMenuTrigger({ ...props }: React.ComponentProps<typeof DropdownM
 
 function DropdownMenuContent({
   className,
+  style,
   align = 'start',
   sideOffset = 4,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const themeStyle = useContext(MarkdownThemeContext)
+
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -29,6 +34,7 @@ function DropdownMenuContent({
         sideOffset={sideOffset}
         align={align}
         className={cn('tiptap-dropdown-menu-content', className)}
+        style={{ ...themeStyle, ...style }}
         onCloseAutoFocus={(e) => e.preventDefault()}
         {...props}
       />
@@ -185,12 +191,16 @@ function DropdownMenuSubTrigger({
 
 function DropdownMenuSubContent({
   className,
+  style,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.SubContent>) {
+  const themeStyle = useContext(MarkdownThemeContext)
+
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="tiptap-dropdown-menu-sub-content"
       className={cn('tiptap-dropdown-menu-sub-content', className)}
+      style={{ ...themeStyle, ...style }}
       {...props}
     />
   )

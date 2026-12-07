@@ -4,7 +4,7 @@ import { FindAndReplace } from '@tiptap/extension-find-and-replace'
 import { Placeholder, Selection } from '@tiptap/extensions'
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react'
 import { App, ConfigProvider, Form } from 'antd'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { uploadFile } from '@/apis/file'
 import { markdownExtension, markdownExtensions } from './markdown'
 import { ArrowLeftIcon } from './SimpleEditor/components/tiptap-icons/arrow-left-icon'
@@ -31,6 +31,7 @@ import { Spacer } from './SimpleEditor/components/tiptap-ui-primitive/spacer'
 import { Toolbar, ToolbarGroup, ToolbarSeparator } from './SimpleEditor/components/tiptap-ui-primitive/toolbar'
 import { useIsBreakpoint } from './SimpleEditor/hooks/use-is-breakpoint'
 import { MAX_FILE_SIZE } from './SimpleEditor/lib/tiptap-utils'
+import { MarkdownThemeContext, useMarkdownTheme } from './theme'
 
 import './content.scss'
 import './index.scss'
@@ -152,6 +153,7 @@ const MobileToolbarContent = ({ type, onBack }: { type: 'highlighter' | 'link'; 
 interface MarkdownEditorProps {
   id?: string
   label?: string
+  height?: CSSProperties['height']
   value?: string
   onChange?: (value: string) => void
   'aria-describedby'?: string
@@ -159,10 +161,18 @@ interface MarkdownEditorProps {
   'aria-required'?: boolean | 'true' | 'false'
 }
 
-export function MarkdownEditor({ id, label = 'Markdown 正文', value, onChange, ...aria }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  id,
+  label = 'Markdown 正文',
+  height = '20rem',
+  value,
+  onChange,
+  ...aria
+}: MarkdownEditorProps) {
   const { componentDisabled } = ConfigProvider.useConfig()
   const { status } = Form.Item.useStatus()
   const { message } = App.useApp()
+  const themeStyle = useMarkdownTheme()
   const lastValueRef = useRef(value ?? '')
   const searchButtonRef = useRef<HTMLButtonElement>(null)
   const isMobile = useIsBreakpoint()
@@ -245,34 +255,40 @@ export function MarkdownEditor({ id, label = 'Markdown 正文', value, onChange,
   }
 
   return (
-    <div className="markdown-editor" data-status={status}>
-      <EditorContext value={{ editor }}>
-        {editor && !componentDisabled && (
-          <>
-            <Toolbar aria-label="正文工具栏">
-              {!isMobile || mobileView === 'main' ? (
-                <MainToolbarContent
-                  onHighlighterClick={() => setMobileView('highlighter')}
-                  onLinkClick={() => setMobileView('link')}
-                  onSearchAndReplaceClick={searchOpen ? closeSearch : openSearch}
-                  isSearchAndReplaceOpen={searchOpen}
-                  searchAndReplaceButtonRef={searchButtonRef}
-                  isMobile={isMobile}
-                />
-              ) : (
-                <MobileToolbarContent type={mobileView} onBack={() => setMobileView('main')} />
-              )}
-            </Toolbar>
-            <SearchAndReplace
-              open={searchOpen}
-              onOpen={openSearch}
-              onClose={closeSearch}
-              scrollIntoViewOptions={SEARCH_AND_REPLACE_SCROLL_OPTIONS}
-            />
-          </>
-        )}
-        <EditorContent editor={editor} />
-      </EditorContext>
+    <div className="markdown-editor" data-status={status} style={themeStyle}>
+      <MarkdownThemeContext value={themeStyle}>
+        <EditorContext value={{ editor }}>
+          {editor && !componentDisabled && (
+            <>
+              <Toolbar aria-label="正文工具栏">
+                {!isMobile || mobileView === 'main' ? (
+                  <MainToolbarContent
+                    onHighlighterClick={() => setMobileView('highlighter')}
+                    onLinkClick={() => setMobileView('link')}
+                    onSearchAndReplaceClick={searchOpen ? closeSearch : openSearch}
+                    isSearchAndReplaceOpen={searchOpen}
+                    searchAndReplaceButtonRef={searchButtonRef}
+                    isMobile={isMobile}
+                  />
+                ) : (
+                  <MobileToolbarContent type={mobileView} onBack={() => setMobileView('main')} />
+                )}
+              </Toolbar>
+              <SearchAndReplace
+                open={searchOpen}
+                onOpen={openSearch}
+                onClose={closeSearch}
+                scrollIntoViewOptions={SEARCH_AND_REPLACE_SCROLL_OPTIONS}
+              />
+            </>
+          )}
+          <EditorContent
+            editor={editor}
+            className="tiptap-content"
+            style={height === undefined ? undefined : { height }}
+          />
+        </EditorContext>
+      </MarkdownThemeContext>
     </div>
   )
 }
