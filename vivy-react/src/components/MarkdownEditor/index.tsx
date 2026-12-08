@@ -2,9 +2,11 @@ import { ProForm, type ProFormItemProps } from '@ant-design/pro-components'
 import { isNodeEmpty } from '@tiptap/core'
 import { FindAndReplace } from '@tiptap/extension-find-and-replace'
 import { Placeholder, Selection } from '@tiptap/extensions'
+import { history } from '@tiptap/pm/history'
 import { EditorContent, EditorContext, useEditor } from '@tiptap/react'
 import { App, ConfigProvider, Form } from 'antd'
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import { uploadFile } from '@/apis/file'
 import { markdownExtension, markdownExtensions } from './markdown'
 import { ArrowLeftIcon } from './SimpleEditor/components/tiptap-icons/arrow-left-icon'
@@ -150,10 +152,55 @@ const MobileToolbarContent = ({ type, onBack }: { type: 'highlighter' | 'link'; 
   </>
 )
 
+const EditorTools = () => {
+  const isMobile = useIsBreakpoint()
+  const searchButtonRef = useRef<HTMLButtonElement>(null)
+  const [mobileView, setMobileView] = useState<'main' | 'highlighter' | 'link'>('main')
+  const [searchOpen, setSearchOpen] = useState(false)
+
+  const openSearch = () => {
+    setMobileView('main')
+    setSearchOpen(true)
+  }
+
+  const closeSearch = () => {
+    setSearchOpen(false)
+    searchButtonRef.current?.focus()
+  }
+
+  return (
+    <>
+      <Toolbar aria-label="正文工具栏">
+        {!isMobile || mobileView === 'main' ? (
+          <MainToolbarContent
+            onHighlighterClick={() => setMobileView('highlighter')}
+            onLinkClick={() => setMobileView('link')}
+            onSearchAndReplaceClick={searchOpen ? closeSearch : openSearch}
+            isSearchAndReplaceOpen={searchOpen}
+            searchAndReplaceButtonRef={searchButtonRef}
+            isMobile={isMobile}
+          />
+        ) : (
+          <MobileToolbarContent type={mobileView} onBack={() => setMobileView('main')} />
+        )}
+      </Toolbar>
+      <SearchAndReplace
+        open={searchOpen}
+        onOpen={openSearch}
+        onClose={closeSearch}
+        scrollIntoViewOptions={SEARCH_AND_REPLACE_SCROLL_OPTIONS}
+      />
+    </>
+  )
+}
+
 interface MarkdownEditorProps {
   id?: string
   label?: string
   height?: CSSProperties['height']
+  variant?: 'field' | 'document'
+  readOnly?: boolean
+  toolbarContainer?: HTMLElement | null
   value?: string
   onChange?: (value: string) => void
   'aria-describedby'?: string
@@ -165,6 +212,9 @@ export function MarkdownEditor({
   id,
   label = 'Markdown 正文',
   height = '20rem',
+  variant = 'field',
+  readOnly = false,
+  toolbarContainer,
   value,
   onChange,
   ...aria
@@ -173,11 +223,8 @@ export function MarkdownEditor({
   const { status } = Form.Item.useStatus()
   const { message } = App.useApp()
   const themeStyle = useMarkdownTheme()
+  const editable = !readOnly && !componentDisabled
   const lastValueRef = useRef(value ?? '')
-  const searchButtonRef = useRef<HTMLButtonElement>(null)
-  const isMobile = useIsBreakpoint()
-  const [mobileView, setMobileView] = useState<'main' | 'highlighter' | 'link'>('main')
-  const [searchOpen, setSearchOpen] = useState(false)
   const extensions = useMemo(
     () => [
       ...editorExtensions,
@@ -201,7 +248,7 @@ export function MarkdownEditor({
 
   const editor = useEditor({
     immediatelyRender: false,
-    editable: !componentDisabled,
+    editable,
     content: value ?? '',
     contentType: 'markdown',
     extensions,
@@ -215,6 +262,7 @@ export function MarkdownEditor({
         autocapitalize: 'off',
         'aria-label': label,
         'aria-multiline': 'true',
+        'aria-readonly': String(!editable),
         ...(aria['aria-describedby'] && { 'aria-describedby': aria['aria-describedby'] }),
         'aria-invalid': String(aria['aria-invalid'] ?? false),
         'aria-required': String(aria['aria-required'] ?? false),
@@ -238,54 +286,33 @@ export function MarkdownEditor({
       .setMeta('addToHistory', false)
       .setContent(content, { contentType: 'markdown', emitUpdate: false })
       .run()
-  }, [editor, value])
 
-  useEffect(() => {
-    editor?.setEditable(!componentDisabled, false)
-  }, [editor, componentDisabled])
+    // 放弃草稿后清除撤销记录，避免下一次编辑恢复已取消的内容。
+    if (variant === 'document') {
+      const historyKey = history().spec.key
+      const plugin = historyKey?.get(editor.state)
+      if (plugin && historyKey) {
+        editor.unregisterPlugin(historyKey)
+        editor.registerPlugin(plugin)
+      }
+    }
+  }, [editor, value, variant])
 
-  const openSearch = () => {
-    setMobileView('main')
-    setSearchOpen(true)
-  }
+  useLayoutEffect(() => {
+    editor?.setEditable(editable, false)
+  }, [editor, editable])
 
-  const closeSearch = () => {
-    setSearchOpen(false)
-    searchButtonRef.current?.focus()
-  }
+  const tools = editor && editable ? <EditorTools /> : null
 
   return (
-    <div className="markdown-editor" data-status={status} style={themeStyle}>
+    <div className="markdown-editor" data-variant={variant} data-status={status} style={themeStyle}>
       <MarkdownThemeContext value={themeStyle}>
         <EditorContext value={{ editor }}>
-          {editor && !componentDisabled && (
-            <>
-              <Toolbar aria-label="正文工具栏">
-                {!isMobile || mobileView === 'main' ? (
-                  <MainToolbarContent
-                    onHighlighterClick={() => setMobileView('highlighter')}
-                    onLinkClick={() => setMobileView('link')}
-                    onSearchAndReplaceClick={searchOpen ? closeSearch : openSearch}
-                    isSearchAndReplaceOpen={searchOpen}
-                    searchAndReplaceButtonRef={searchButtonRef}
-                    isMobile={isMobile}
-                  />
-                ) : (
-                  <MobileToolbarContent type={mobileView} onBack={() => setMobileView('main')} />
-                )}
-              </Toolbar>
-              <SearchAndReplace
-                open={searchOpen}
-                onOpen={openSearch}
-                onClose={closeSearch}
-                scrollIntoViewOptions={SEARCH_AND_REPLACE_SCROLL_OPTIONS}
-              />
-            </>
-          )}
+          {toolbarContainer ? tools && createPortal(<div style={themeStyle}>{tools}</div>, toolbarContainer) : tools}
           <EditorContent
             editor={editor}
             className="tiptap-content"
-            style={height === undefined ? undefined : { height }}
+            style={variant === 'field' ? { height } : undefined}
           />
         </EditorContext>
       </MarkdownThemeContext>

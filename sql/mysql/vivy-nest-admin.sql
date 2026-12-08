@@ -86,7 +86,8 @@ BEGIN;
 INSERT INTO `sys_menu` VALUES (1, 0, '系统管理', 'M', 1, '0', 'system',                                        NULL, NULL, NULL, 'ant-design:setting-outlined', '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (2, 0, '系统监控', 'M', 2, '0', 'monitor',                                       NULL, NULL, NULL, 'ant-design:fund-outlined',    '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (3, 0, '系统工具', 'M', 3, '0', 'tool',                                          NULL, NULL, NULL, 'ant-design:tool-outlined',    '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (4, 0, 'AI 管理', 'M', 4, '1', 'ai',                                          NULL, NULL, NULL, 'ant-design:robot-outlined', '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (4, 0, '文档管理', 'M', 4, '0', 'docs',                                          NULL, NULL, NULL, 'ant-design:file-text-outlined', '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (5, 0, 'AI大模型', 'M', 5, '1', 'ai',                                           NULL, NULL, NULL, 'ant-design:robot-outlined',   '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (9, 0, '项目源码', 'M', 9, '0', 'https://github.com/haiweilian/vivy-nest-admin', NULL, NULL, NULL, 'ant-design:link-outlined',    '1', '1', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 二级菜单
@@ -108,7 +109,8 @@ INSERT INTO `sys_menu` VALUES (114, 2, '缓存列表', 'C', 6, '0', 'cache',    
 INSERT INTO `sys_menu` VALUES (115, 3, '代码生成', 'C', 1, '0', 'gen',         'tool/gen/index',            NULL, 'tool:gen:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (116, 3, '文件上传', 'C', 2, '0', 'file',        'tool/file/index',           NULL, 'tool:file:list',        NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (117, 3, '系统接口', 'C', 3, '0', 'swagger',     'tool/swagger/index',        NULL, 'tool:swagger:list',     NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (118, 4, '模型管理', 'C', 2, '1', 'model',       'ai/model/index',            NULL, 'ai:model:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (118, 4, '文档空间', 'C', 1, '0', 'space',       'docs/space/index',          NULL, 'doc:space:list',        NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (119, 5, '模型管理', 'C', 1, '1', 'model',       'ai/model/index',            NULL, 'ai:model:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 用户管理按钮
 INSERT INTO `sys_menu` VALUES (1000, 100, '用户查询', 'F', 1, '0', NULL, NULL, NULL, 'system:user:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
@@ -182,13 +184,19 @@ INSERT INTO `sys_menu` VALUES (1043, 112, '任务删除', 'F', 4, '0', NULL, NUL
 INSERT INTO `sys_menu` VALUES (1044, 114, '缓存查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:cache:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (1045, 114, '缓存删除', 'F', 2, '0', NULL, NULL, NULL, 'monitor:cache:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
--- AI应用管理按钮
-INSERT INTO `sys_menu` VALUES (1046, 4,    '智能体',  'F', 1, '1', NULL, NULL, NULL, 'ai:chat:use',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1047, 118,  '模型查询', 'F', 1, '1', NULL, NULL, NULL, 'ai:model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1048, 118,  '模型新增', 'F', 2, '1', NULL, NULL, NULL, 'ai:model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1049, 118,  '模型修改', 'F', 3, '1', NULL, NULL, NULL, 'ai:model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1050, 118,  '模型删除', 'F', 4, '1', NULL, NULL, NULL, 'ai:model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1051, 118,  '模型测试', 'F', 5, '1', NULL, NULL, NULL, 'ai:model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+-- 文档空间按钮
+INSERT INTO `sys_menu` VALUES (1046, 118, '文档新增', 'F', 1, '0', NULL, NULL, NULL, 'doc:space:add',        NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1047, 118, '文档修改', 'F', 2, '0', NULL, NULL, NULL, 'doc:space:update',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1048, 118, '文档删除', 'F', 3, '0', NULL, NULL, NULL, 'doc:space:delete',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1049, 118, '文档分享', 'F', 4, '0', NULL, NULL, NULL, 'doc:space:share',      NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+
+-- AI大模型按钮
+INSERT INTO `sys_menu` VALUES (1050, 5,   '智能体',   'F', 2, '1', NULL, NULL, NULL, 'ai:chat:use',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1051, 119,  '模型查询', 'F', 1, '1', NULL, NULL, NULL, 'ai:model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1052, 119,  '模型新增', 'F', 2, '1', NULL, NULL, NULL, 'ai:model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1053, 119,  '模型修改', 'F', 3, '1', NULL, NULL, NULL, 'ai:model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1054, 119,  '模型删除', 'F', 4, '1', NULL, NULL, NULL, 'ai:model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1055, 119,  '模型测试', 'F', 5, '1', NULL, NULL, NULL, 'ai:model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 COMMIT;
 
 -- ----------------------------
@@ -727,6 +735,79 @@ CREATE TABLE `gen_table_column` (
 
 -- ----------------------------
 -- Records of gen_table
+-- ----------------------------
+BEGIN;
+COMMIT;
+
+-- ----------------------------
+-- Table structure for doc_space
+-- ----------------------------
+DROP TABLE IF EXISTS `doc_space`;
+CREATE TABLE `doc_space` (
+  `space_id` varchar(21) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '空间ID',
+  `space_title` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '空间标题',
+  `space_desc` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '空间简介',
+  `status` char(1) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '空间状态（0正常 1关闭）',
+  `create_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
+  `update_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
+  PRIMARY KEY (`space_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文档空间表';
+
+-- ----------------------------
+-- Records of doc_space
+-- ----------------------------
+BEGIN;
+COMMIT;
+
+-- ----------------------------
+-- Table structure for doc_space_page
+-- ----------------------------
+DROP TABLE IF EXISTS `doc_space_page`;
+CREATE TABLE `doc_space_page` (
+  `page_id` varchar(21) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '页面ID',
+  `space_id` varchar(21) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '所属空间ID',
+  `parent_id` varchar(21) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '父页面ID（0为空间第一层）',
+  `page_sort` int NOT NULL DEFAULT '0' COMMENT '同级排序',
+  `page_title` varchar(200) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '页面标题',
+  `content` longtext COLLATE utf8mb4_unicode_ci COMMENT 'Markdown正文',
+  `create_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
+  `update_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
+  PRIMARY KEY (`page_id`),
+  KEY `idx_doc_space_page_tree` (`space_id`,`parent_id`,`page_sort`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文档空间页面表';
+
+-- ----------------------------
+-- Records of doc_space_page
+-- ----------------------------
+BEGIN;
+COMMIT;
+
+-- ----------------------------
+-- Table structure for doc_space_share
+-- ----------------------------
+DROP TABLE IF EXISTS `doc_space_share`;
+CREATE TABLE `doc_space_share` (
+  `share_id` varchar(21) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分享ID',
+  `space_id` varchar(21) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '所属空间ID',
+  `page_id` varchar(21) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '分享页面ID（空为整个空间）',
+  `share_token` varchar(32) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '分享标识',
+  `access_type` varchar(10) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '访问方式（public公开 login登录）',
+  `status` char(1) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '0' COMMENT '分享状态（0正常 1关闭）',
+  `create_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建者',
+  `create_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
+  `update_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '更新者',
+  `update_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '更新时间',
+  PRIMARY KEY (`share_id`),
+  UNIQUE KEY `uk_doc_space_share_token` (`share_token`),
+  KEY `idx_doc_space_share_space` (`space_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='文档空间分享表';
+
+-- ----------------------------
+-- Records of doc_space_share
 -- ----------------------------
 BEGIN;
 COMMIT;

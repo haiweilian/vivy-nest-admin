@@ -38,6 +38,25 @@
   &:focus-within:not([data-status='error']) {
     border-color: var(--tt-brand-color-500);
   }
+
+  // 文档正文沿用外层滚动区和排版。
+  &[data-variant='document'] {
+    color: inherit;
+    background: transparent;
+    border: 0;
+
+    .tiptap-content {
+      overflow: visible;
+    }
+
+    .markdown-content {
+      padding: 0;
+    }
+
+    .markdown-content[contenteditable='true'] {
+      min-height: 10rem;
+    }
+  }
 }
 
 .dark .markdown-editor {

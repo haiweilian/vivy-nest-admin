@@ -36,17 +36,19 @@ export function captcha() {
 /**
  * 用户登录信息
  */
-export function getUserInfo() {
+export function getUserInfo(skipErrorHandler = false) {
   return request<LoginUserInfo>('/auth/user/info', {
     method: RequestEnum.GET,
+    skipErrorHandler,
   })
 }
 
 /**
  * 查询用户路由&菜单
  */
-export function getUserRouters() {
+export function getUserRouters(skipErrorHandler = false) {
   return request<RouterTreeResult[]>('/auth/user/routers', {
     method: RequestEnum.GET,
+    skipErrorHandler,
   })
 }

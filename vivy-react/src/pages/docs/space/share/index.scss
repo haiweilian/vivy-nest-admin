@@ -1,0 +1,28 @@
+.docs-share {
+  .docs-share-header {
+    .ant-tag {
+      flex: none;
+      margin-inline-end: 0;
+    }
+  }
+
+  .docs-share-location {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+
+  &.docs-share-placeholder {
+    height: 100dvh;
+  }
+}
+
+.docs-share.docs-share-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100dvh;
+  padding: 48px;
+  background: inherit;
+}

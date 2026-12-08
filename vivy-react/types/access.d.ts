@@ -77,3 +77,8 @@ declare type AccessPermission =
   | 'monitor:job:delete'
   | 'monitor:cache:query'
   | 'monitor:cache:delete'
+  | 'doc:space:list'
+  | 'doc:space:add'
+  | 'doc:space:update'
+  | 'doc:space:delete'
+  | 'doc:space:share'

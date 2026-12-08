@@ -6,8 +6,8 @@ import { flushSync } from 'react-dom'
 import { login, captcha } from '@/apis/auth/login'
 import type { LoginParams } from '@/apis/auth/login'
 import { Message } from '@/components/App'
-import { PageEnum } from '@/enums/pageEnum'
 import { Footer } from '@/layouts/default'
+import { getLoginRedirect } from '@/router/routes'
 import { setToken } from '@/utils/auth'
 
 const Login = () => {
@@ -35,7 +35,7 @@ const Login = () => {
       setToken(token.token)
       await fetchUserInfo()
       Message.loading('登录中...')
-      window.location.href = PageEnum.BASE_HOME
+      window.location.href = getLoginRedirect(window.location)
     } catch (error: any) {
       runCaptchaImage()
       Message.error(error.message || '登录失败，请重试！')

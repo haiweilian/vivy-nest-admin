@@ -7,6 +7,9 @@ export type AppRouteMenu = MenuDataItem & {
   /** 关闭全局布局 */
   layout?: false
 
+  /** 允许匿名访问 */
+  public?: boolean
+
   /** 重定向路由 */
   redirect?: string
 

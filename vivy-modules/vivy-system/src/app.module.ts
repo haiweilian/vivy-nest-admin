@@ -15,6 +15,7 @@ import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
 import { BaseModule } from './base/base.module.js'
 import { AuthModule } from './modules/auth/auth.module.js'
+import { DocsModule } from './modules/docs/docs.module.js'
 import { FileModule } from './modules/file/file.module.js'
 import { GenModule } from './modules/gen/gen.module.js'
 import { HealthModule } from './modules/health/health.module.js'
@@ -84,6 +85,7 @@ import { SystemModule } from './modules/system/system.module.js'
     HealthModule,
     SystemModule,
     MonitorModule,
+    DocsModule,
     McpModule,
   ],
   controllers: [AppController],

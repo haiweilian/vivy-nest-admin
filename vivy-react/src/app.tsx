@@ -12,6 +12,7 @@ import { getToken, removeToken } from '@/utils/auth'
 import { getThemeSetting } from '@/utils/setting'
 import { buildMenus } from './router/helper/menu'
 import { buildRoutes } from './router/helper/route'
+import { isPublicRoute } from './router/routes'
 
 /**
  * @name InitialState 全局初始化数据配置用于 Layout 用户信息和权限初始化
@@ -35,11 +36,11 @@ interface InitialState {
 }
 export async function getInitialState(): Promise<InitialState> {
   const token = getToken()
-  const location = history.location
+  const { pathname } = history.location
   const defaultSettings = getThemeSetting()
   const fetchUserInfo = async () => {
     try {
-      const { roles, permissions, sysUser } = await getUserInfo()
+      const { roles, permissions, sysUser } = await getUserInfo(isPublicRoute(history.location.pathname))
       return {
         roles,
         permissions,
@@ -47,28 +48,20 @@ export async function getInitialState(): Promise<InitialState> {
       }
     } catch (error) {
       removeToken()
-      history.push(PageEnum.BASE_LOGIN)
+      if (!isPublicRoute(history.location.pathname)) history.push(PageEnum.BASE_LOGIN)
       throw error
     }
   }
-  if (token && location.pathname !== PageEnum.BASE_LOGIN) {
-    const userInfo = await fetchUserInfo()
-    return {
-      fetchUserInfo,
-      ...userInfo,
-      settings: defaultSettings as Partial<LayoutSettings>,
-      isDarkMode: defaultSettings?.navTheme === 'realDark',
-    }
-  } else {
-    if (location.pathname !== PageEnum.BASE_LOGIN) {
-      removeToken()
-      history.push(PageEnum.BASE_LOGIN)
-    }
+  if (!token && !isPublicRoute(pathname)) {
+    history.push(PageEnum.BASE_LOGIN)
   }
 
+  const userInfo = token && pathname !== PageEnum.BASE_LOGIN ? await fetchUserInfo().catch(() => undefined) : undefined
   return {
     fetchUserInfo,
+    ...userInfo,
     settings: defaultSettings as Partial<LayoutSettings>,
+    isDarkMode: defaultSettings?.navTheme === 'realDark',
   }
 }
 
@@ -236,13 +229,16 @@ export const patchClientRoutes: RuntimeConfig['patchClientRoutes'] = async ({ ro
 export const render: RuntimeConfig['render'] = (oldRender) => {
   const token = getToken()
   if (token) {
-    getUserRouters()
+    getUserRouters(isPublicRoute(window.location.pathname))
       .then((data) => {
         dynamicRoutes = data
       })
       .catch(() => {
+        dynamicRoutes = []
         removeToken()
-        history.push(PageEnum.BASE_LOGIN)
+        if (!isPublicRoute(window.location.pathname)) {
+          history.push(PageEnum.BASE_LOGIN)
+        }
       })
       .finally(() => {
         oldRender()
