@@ -20,6 +20,8 @@ datasource:
     autoLoadEntities: true
     bigNumberStrings: false
     supportBigNumbers: true
+    extra:
+      allowPublicKeyRetrieval: true
 
 # Bull 配置
 bull:
