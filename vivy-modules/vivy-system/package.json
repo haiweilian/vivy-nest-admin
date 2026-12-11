@@ -10,25 +10,30 @@
     "debug": "nest start --debug --watch"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@nestjs/axios": "^12.0.2",
     "@nestjs/mcp": "1.0.0",
+    "@nestjs/terminus": "^12.2.1",
     "ali-oss": "^6.23.0",
     "archiver": "^8.0.0",
+    "axios": "^1.22.0",
     "camelcase": "^10.0.0",
-    "cron-parser": "^5.10.6",
+    "cron-parser": "^5.10.7",
     "decamelize": "^7.0.0",
-    "form-data": "^4.0.6",
+    "form-data": "^4.0.7",
     "handlebars": "^4.7.10",
     "mime": "^4.1.2",
+    "multer": "^2.5.0",
     "nanoid": "^6.0.2",
     "pluralize": "^8.0.0",
     "svg-captcha": "^1.4.0",
-    "ua-parser-js": "^2.0.10",
+    "ua-parser-js": "^2.0.11",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/ali-oss": "^6.23.4",
+    "@types/ali-oss": "^6.23.5",
     "@types/archiver": "^8.0.0",
+    "@types/multer": "^2.3.0",
     "@types/ua-parser-js": "^0.7.39"
   }
 }
