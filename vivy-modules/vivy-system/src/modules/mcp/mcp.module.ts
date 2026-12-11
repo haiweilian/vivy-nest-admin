@@ -5,8 +5,8 @@ import { OperLogModule } from '../monitor/oper-log/oper-log.module.js'
 import { DemoPrompt } from './demo.prompt.js'
 import { DemoResource } from './demo.resource.js'
 import { DemoTool } from './demo.tool.js'
-import { LoginLogTool } from './login-log.tool.js'
-import { OperLogTool } from './oper-log.tool.js'
+import { LoginLogTool } from './tools/login-log.tool.js'
+import { OperLogTool } from './tools/oper-log.tool.js'
 
 @Module({
   imports: [

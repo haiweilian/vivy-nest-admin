@@ -4,7 +4,7 @@ import { BaseStatusEnum } from '@vivy-common/core'
 import { OperType } from '@vivy-common/logger'
 import { RequirePermissions } from '@vivy-common/security'
 import * as z from 'zod'
-import { OperLogService } from '../monitor/oper-log/oper-log.service.js'
+import { OperLogService } from '../../monitor/oper-log/oper-log.service.js'
 
 const listOperLogSchema = z.object({
   page: z.int().min(1).default(1).describe('当前页数'),

@@ -3,7 +3,7 @@ import { Tool } from '@nestjs/mcp'
 import { BaseStatusEnum } from '@vivy-common/core'
 import { RequirePermissions } from '@vivy-common/security'
 import * as z from 'zod'
-import { LoginLogService } from '../monitor/login-log/login-log.service.js'
+import { LoginLogService } from '../../monitor/login-log/login-log.service.js'
 
 const listLoginLogSchema = z.object({
   page: z.int().min(1).default(1).describe('当前页数'),
