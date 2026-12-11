@@ -3,9 +3,9 @@ import { HumanMessage } from '@langchain/core/messages'
 import type { StructuredToolInterface } from '@langchain/core/tools'
 import { Command } from '@langchain/langgraph'
 import type { MCPAdapter, MCPAdapterConfig } from '@langchain/mcp-adapters'
-import { Injectable, Logger } from '@nestjs/common'
+import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@vivy-common/config'
-import { SecurityContext } from '@vivy-common/core'
+import { SecurityContext, ServiceException } from '@vivy-common/core'
 import type { Response } from 'express'
 import { isToolApprovalInterrupt } from 'langchain'
 import { DataSource } from 'typeorm'
@@ -248,16 +248,16 @@ export class ChatStreamService {
   /** 给运行挂一条新连接；已结束的执行直接回放快照 */
   async subscribe(id: string, response: Response) {
     const channel = this.channels.get(id)
-
-    if (channel) {
-      this.attach(channel, response)
-      return
-    }
+    if (channel) return this.attach(channel, response)
 
     const event = await this.replay(id)
+    const active = this.channels.get(id)
+    if (active) return this.attach(active, response)
+    if (!event) throw new ServiceException('暂时无法接回运行，请稍后重新连接', HttpStatus.SERVICE_UNAVAILABLE)
+
     response.status(200).set(SSE_HEADERS)
     response.flushHeaders()
-    if (event) this.write(response, event)
+    this.write(response, event)
     response.end()
   }
 

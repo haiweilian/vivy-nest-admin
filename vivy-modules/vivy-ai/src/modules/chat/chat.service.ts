@@ -9,10 +9,11 @@ import type { AiModel } from '../model/entities/ai-model.entity.js'
 import { ModelService } from '../model/model.service.js'
 import { ModelProvider } from '../model/model.types.js'
 import type {
-  CreateChatRunDto,
+  ApprovalChatRunDto,
   ListChatSessionDto,
-  RespondChatRunDto,
+  QuestionChatRunDto,
   RetryChatRunDto,
+  SendChatRunDto,
   UpdateChatSessionDto,
 } from './dto/chat.dto.js'
 import { AiChatMessage } from './entities/ai-chat-message.entity.js'
@@ -109,12 +110,28 @@ export class ChatService {
   async prepare(
     userId: string,
     sessionId: string,
-    data: CreateChatRunDto | RetryChatRunDto,
-    retryOf?: string
-  ): Promise<PreparedChatRun> {
+    data: SendChatRunDto | RetryChatRunDto
+  ): Promise<PreparedChatRun | { existingRunId: string }> {
     return this.dataSource.transaction(async (manager) => {
       // 先取会话行锁，同一会话的发送与重试在这里串行。
       const session = await this.owned(userId, sessionId, manager, true)
+
+      // 首帧可能在运行落库后丢失。同一提交优先接回，再检查是否能创建新运行。
+      const existing = await manager.findOneBy(AiChatRun, { sessionId, clientRequestId: data.clientRequestId })
+      if (existing) {
+        const retryOf = data.action === 'retry' ? data.runId : null
+        if (existing.modelId !== data.modelId || existing.retryOf !== retryOf) {
+          throw new ServiceException('请求标识已用于其他提交')
+        }
+
+        // 发送的原文已保存在原用户消息中，重试则按来源运行校验。
+        if (data.action === 'send') {
+          const original = await manager.findOneByOrFail(AiChatMessage, { id: existing.userMessageId, sessionId })
+          const part = original.parts[0]
+          if (part?.type !== 'text' || part.text !== data.message) throw new ServiceException('请求标识已用于其他提交')
+        }
+        return { existingRunId: existing.id }
+      }
 
       // 同一会话有正在执行的回复或未处理的中断时，拦截发送和重试。
       if (
@@ -147,17 +164,17 @@ export class ChatService {
 
       let userMessage: AiChatMessage
       let baseCheckpointId = session.checkpointId
-      if (retryOf) {
+      if (data.action === 'retry') {
         // 重试：目标必须是最新的失败或停止尝试，复用它的用户消息与起点。
         const latest = await this.latest(manager, sessionId)
-        if (!latest || latest.id !== retryOf || !['failed', 'cancelled'].includes(latest.status)) {
+        if (!latest || latest.id !== data.runId || !['failed', 'cancelled'].includes(latest.status)) {
           throw new ServiceException('仅可重试最近失败或停止的回复')
         }
         baseCheckpointId = latest.baseCheckpointId
         userMessage = await manager.findOneByOrFail(AiChatMessage, { id: latest.userMessageId })
       } else {
         // 新消息：落用户消息作为本轮输入；首条消息顺便截断成会话标题。
-        const message = (data as CreateChatRunDto).message
+        const { message } = data
         userMessage = await manager.save(
           AiChatMessage,
           manager.create(AiChatMessage, {
@@ -199,7 +216,7 @@ export class ChatService {
           modelId: data.modelId,
           userMessageId: userMessage.id,
           assistantMessageId: assistantMessage.id,
-          retryOf: retryOf || null,
+          retryOf: data.action === 'retry' ? data.runId : null,
           status: 'running',
           context: { userId, sessionId, runId: id },
           baseCheckpointId,
@@ -261,19 +278,27 @@ export class ChatService {
     })
   }
 
-  /** 在同一会话锁内处理当前中断，防止重复提交或覆盖停止状态 */
-  async respond(userId: string, sessionId: string, id: string, data: RespondChatRunDto): Promise<PreparedChatRun> {
-    if (!data.decisions && !data.answers) {
-      throw new ServiceException('请提交审批决定或问题答案')
-    }
+  /** 校验属主与运行归属，续流只允许接本会话的运行 */
+  async resume(userId: string, sessionId: string, id: string) {
+    await this.owned(userId, sessionId)
+    const run = await this.runRepository.findOneBy({ id, sessionId })
+    if (!run) throw new ServiceException('运行不存在')
+    return run
+  }
 
+  /** 在同一会话锁内处理当前中断，防止重复提交或覆盖停止状态 */
+  async interaction(
+    userId: string,
+    sessionId: string,
+    data: ApprovalChatRunDto | QuestionChatRunDto
+  ): Promise<PreparedChatRun> {
     return this.dataSource.transaction(async (manager) => {
       // 校验会话属主并取会话行锁，读取当前中断现场。
       await this.owned(userId, sessionId, manager, true)
       const run = await manager
         .createQueryBuilder(AiChatRun, 'run')
         .addSelect('run.interrupt')
-        .where({ id, sessionId })
+        .where({ id: data.runId, sessionId })
         .getOne()
       if (!run) throw new ServiceException('运行不存在')
       if (!run.interrupt) throw new ServiceException('当前运行没有待处理的中断')
@@ -283,14 +308,16 @@ export class ChatService {
       const pending = pendingInteraction(assistantMessage.parts)
       let decision: ToolApprovalDecision
 
-      if (pending?.type === 'approval') {
-        const choice = data.decisions?.[0]
-        if (!choice || choice.id !== pending.id) throw new ServiceException('待审批内容已变更，请重新加载')
-        pending.status = choice.decision === 'approve' ? 'approved' : 'rejected'
-        decision = { type: choice.decision }
-      } else if (pending?.type === 'question') {
-        const answers = new Map(data.answers?.map(({ id, content }) => [id, content]))
-        if (answers.size !== pending.questions.length || answers.size !== data.answers?.length) {
+      // 处理审批中断
+      if (data.action === 'approval' && pending?.type === 'approval') {
+        if (data.decision.id !== pending.id) throw new ServiceException('待审批内容已变更，请重新加载')
+        pending.status = data.decision.value
+        decision = { type: data.decision.value === 'approved' ? 'approve' : 'reject' }
+      }
+      // 处理问题中断
+      else if (data.action === 'question' && pending?.type === 'question') {
+        const answers = new Map(data.answers.map(({ id, content }) => [id, content]))
+        if (answers.size !== pending.questions.length || answers.size !== data.answers.length) {
           throw new ServiceException('请逐一回答当前的全部问题')
         }
 
@@ -327,14 +354,6 @@ export class ChatService {
       const { interrupt, ...result } = await manager.save(run)
       return { run: result, userMessage, assistantMessage, modelConfig, interaction }
     })
-  }
-
-  /** 校验属主与运行归属，续流只允许接本会话的运行 */
-  async resume(userId: string, sessionId: string, id: string) {
-    await this.owned(userId, sessionId)
-    const run = await this.runRepository.findOneBy({ id, sessionId })
-    if (!run) throw new ServiceException('运行不存在')
-    return run
   }
 
   /** 有序读取历史与最近尝试 */

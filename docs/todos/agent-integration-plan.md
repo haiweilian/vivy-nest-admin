@@ -279,19 +279,24 @@ ChatModule 导入已有模型模块和三类 AI 业务实体，通过构造器�
 8. 成功收尾先确认本轮根图 checkpoint 已保存，再在业务事务中提交最终消息、Run 和成功 checkpoint 指针；已提交的停止意图参与终态裁定，旧执行器不能覆盖已结束运行。
 9. 如果 checkpoint 保存或业务终态提交失败，不推进成功指针；后续读取基于已提交状态与明确起点同步，不能仅因流结束判定成功。
 10. 收起面板、切换会话和查看历史保留原运行；离开宿主或退出登录释放连接，迟到事件不能写入新的会话环境。
-11. 断流后保留部分回复并提供重新加载；服务端回收超时和异常遗留 Run。重启后可读已提交历史，从最后成功上下文继续，并保留工作文件。
+11. 断流后保留部分回复并提供重新连接；服务端回收超时和异常遗留 Run。重启后可读已提交历史，从最后成功上下文继续，并保留工作文件。
 12. 一期执行依附发送连接，但支持刷新与断线后接回（见下节）。脱离连接的后台执行、事件日志和跨实例游标订阅仍属后续阶段，不能把续流描述成重启后自动执行未完成任务。
 
 ### 流式续接与断线重连
 
 原始实现把 SSE 直接写在本次 POST 的响应对象上，连接一断就 `abort`，刷新等同于停止，页面没有可接的流。现在的做法是把「一次响应」改成「一条可以被重新加入的运行」。
 
-| 动作 | 接口                                            | 说明                                                 |
-| ---- | ----------------------------------------------- | ---------------------------------------------------- |
-| 发送 | `POST /ai/chat/sessions/:id/runs`               | 新建运行，响应本身就是第一条连接                     |
-| 接回 | `POST /ai/chat/sessions/:id/runs/:runId/resume` | 挂到已有运行上，先补快照再接增量；已结束的只回放终态 |
-| 停止 | `POST /ai/chat/sessions/:id/runs/:runId/cancel` | 只提交取消意图，连接继续等终态                       |
-| 重试 | `POST /ai/chat/sessions/:id/runs/:runId/retry`  | 新建运行并复用原用户消息                             |
+流式请求统一使用 `POST /ai/chat/sessions/:id/runs`。服务端根据 `action` 选择对应 DTO，用 `class-validator` 校验字段。
+
+| action     | 其他请求字段                              | 前端入口与行为                                                |
+| ---------- | ----------------------------------------- | ------------------------------------------------------------- |
+| `send`     | `modelId`、`clientRequestId`、`message`   | `send` 创建用户消息和运行                                     |
+| `retry`    | `runId`、`modelId`、`clientRequestId`     | `retry` 复用最近失败或停止运行的用户消息，新增一次回复        |
+| `resume`   | `runId`                                   | `resume` 接回原运行。活跃时先补快照再接增量，已结束时回放终态 |
+| `approval` | `runId`、`decision`（`{ id, value }`）    | `submitApproval` 提交 `approved` 或 `rejected`，继续原运行    |
+| `question` | `runId`、`answers`（`{ id, content }[]`） | `submitQuestion` 一次提交当前询问的全部答案，继续原运行       |
+
+停止请求走 `POST /ai/chat/sessions/:id/runs/:runId/cancel`，原 SSE 连接继续等待终态。
 
 服务端用 `channels: Map<runId, RunChannel>` 登记运行，每个 `RunChannel` 持有中止器、内容协议、首帧快照和 `subscribers` 连接集合。`emit` 从写单个响应改为广播给集合内的全部连接。
 
@@ -301,28 +306,28 @@ ChatModule 导入已有模型模块和三类 AI 业务实体，通过构造器�
 - **重放幂等**：`message.part` 是完整快照并按 `part.id` 覆盖，只有 `text.delta` / `reasoning.delta` 累加，所以重复订阅同一运行不会产生重复内容。新增内容段类型时必须保持「快照覆盖 + 增量累加」这条规则。
 - **断连宽限**：最后一条连接断开后才开始 15 秒计时（`CHAT_RESUME_GRACE_MS`），期间有连接接入即取消；到期仍无人接收才 `abort`，按取消收尾并落库。只要还有一条连接在，运行就不受其他连接断开影响。
 
-`resume` 是读取入口，给已有运行挂一条连接或回放已保存的快照。发送、重试、续流和提交反馈共用 `XRequest` 的 POST + SSE。Provider 用 `retryRunId`、`resumeRunId` 或 `respondRunId` 选择地址，分帧、消息累积和错误处理沿用同一套实现。
+发送和业务重试通过 `useXChat.onRequest` 创建助手气泡。续流、审批与问答通过 `onReload` 更新已有的助手气泡。各操作共用 Provider 的鉴权和 SSE 解析。
 
-前端用 `useXChat` 的 `onReload` 接回，把流写回已存在的那条助手消息，不新增气泡；`requestPlaceholder` 沿用消息自身内容，首帧快照到达前不会闪空。发出前记下 `runId`，失败不回退重试、也不自动重连；接不回来就保留服务端快照，界面回落到「上次回复尚未收尾，可停止或重新加载」，由用户决定重新加载还是停止。
+首次收到运行确认前断线时，用同一组参数和 `clientRequestId` 重新连接。服务端在会话锁内核对请求内容，找到原运行后直接订阅或回放。前端收到当前请求的确认后清除对应的发送草稿。发送只收到终态回放时，从历史接口补齐用户消息。已知运行时从历史快照恢复，通过 `resume` 继续接收原回复。
 
 开发环境还需注意链路差异：umi dev 代理（`http-proxy-middleware`）默认不会把客户端断连传给上游，导致「刷新后仍在跑」的假象。`vivy-react/config/proxy.ts` 对 `/api/ai/` 增加了 `onProxyRes`，在响应被提前关闭时销毁上游连接，使本地行为与生产 Nginx（`proxy_ignore_client_abort off`）一致。
 
 ### 工具审批与询问
 
 - Agent 使用 LangChain 内置人机交互中间件，`interruptMode` 为 `per_call`。`delete` 暂停等待通过或拒绝，`ask_user` 暂停等待用户回答，一次询问可包含多道题。包含这两种工具中任一种的模型轮次只执行原调用顺序中的第一个工具，其余补「本轮未执行」的工具结果，交由模型重新发起。
-- `POST /ai/chat/sessions/:id/runs/:runId/respond` 继续原运行和助手消息。审批提交 `{"decisions":[{"id":"审批内容段 ID","decision":"approve"}]}`，一次提交一个决定，支持 `approve` 和 `reject`。询问提交 `{"answers":[{"id":"问题 ID","content":"答案"}]}`，一次提交当前询问的全部答案。请求体只提交 `decisions` 或 `answers` 其中一种，服务端按原助手消息中等待中的内容段决定走哪条分支。
+- `approval` 只匹配当前待审批项，`question` 只匹配当前待回答的问答。两者成功后都从原 Run 的中断点继续，并更新原助手消息。
 - 中断时记录 `completed` 运行和 `complete` 助手消息，消息段的题目、答案与审批结果保存在 `ai_chat_message.parts`，前端按 `status === 'waiting'` 的内容段切换输入区卡片，运行本身不额外下发交互类型。
 - `ai_chat_run.interrupt` 保留当前检查点与中断 ID，存在中断现场时拦截发送、重试和删除会话。继续使用 [初始化 SQL](../../sql/postgres/vivy-ai.sql) 中的表结构。
 
 ### 多连接与多端接收
 
-广播模型带来的直接结果是同一条运行可以被多个地方同时接收。两个标签页或两台设备各自加载后，只要 `run.status` 仍是 `running` 且本地存在对应消息，就会各自发起一次 `/resume`，服务端把它们加进同一个 `subscribers` 集合，后续增量同时下发。晚接入的连接先拿到完整快照，与早接入的连接从同一时刻起收到相同的增量；任意一端断开只影响自己，其余连接继续收到 `run.finished`。
+广播模型带来的直接结果是同一条运行可以被多个地方同时接收。两个标签页或两台设备各自加载后，只要 `run.status` 仍是 `running` 且本地存在对应消息，就会各自发起一次 `resume` 请求，服务端把它们加进同一个 `subscribers` 集合，后续增量同时下发。晚接入的连接先拿到完整快照，与早接入的连接从同一时刻起收到相同的增量；任意一端断开只影响自己，其余连接继续收到 `run.finished`。
 
 三点说明：
 
 - **只共享接收，不共享发现**：另一端在发起新运行之前就已打开页面时，它的 `run` 仍是旧终态，接回不会触发，也没有轮询或推送，因此看不到新建的消息和运行，需要重新加载后才能对齐。
 - **写操作由服务端运行槽串行化，不靠前端互斥**：两端同时发送时，后到的请求在会话行锁上排队，随后拿到「当前会话正在回复」的提示。同一个会话不会并行两条运行，不同会话之间互不影响。
-- **不跨实例**：`channels` 是进程内 Map。多副本部署或进程重启后，`resume` 只能回放终态；请求落到没有该运行 channel 的实例时 `replay` 返回空，前端保留已保存内容并维持「尚未收尾」状态。跨实例逐字续流需要把广播换成 Redis pub/sub，属于部署形态确定后再做的事。
+- **不跨实例**：`channels` 是进程内 Map。多副本部署或进程重启后，`resume` 只能回放终态；请求落到没有该运行 channel 的实例且运行尚未结束时返回业务码 `503`，前端保留已保存内容并维持「尚未收尾」状态。跨实例逐字续流需要把广播换成 Redis pub/sub，属于部署形态确定后再做的事。
 
 接回期间该端 `isRequesting` 为真，发送会被 `busy` 拦截，因此一端在接收长回复时不能同时发起新消息。
 
@@ -350,19 +355,16 @@ ModelService.find() 是服务端连接读取入口，本身不检查启用状态
 
 以下为当前契约，客户端路径在表中路径前增加 `/api`，经已有分流进入 AI 应用：
 
-| 操作         | AI 应用路径                                      | 响应                        |
-| ------------ | ------------------------------------------------ | --------------------------- |
-| 聊天模型目录 | `GET /ai/chat/models`                            | 启用模型的展示字段          |
-| 会话列表     | `GET /ai/chat/sessions`                          | 当前用户会话                |
-| 创建会话     | `POST /ai/chat/sessions`                         | 新会话                      |
-| 名称修改     | `PUT /ai/chat/sessions/:id`                      | 更新后的标题/会话           |
-| 软删除会话   | `DELETE /ai/chat/sessions/:id`                   | 操作结果，运行中拒绝        |
-| 消息与状态   | `GET /ai/chat/sessions/:id/messages`             | 业务消息、active/latest Run |
-| 发送         | `POST /ai/chat/sessions/:id/runs`                | Run 的 SSE                  |
-| 重试         | `POST /ai/chat/sessions/:id/runs/:runId/retry`   | 新尝试的 SSE                |
-| 停止         | `POST /ai/chat/sessions/:id/runs/:runId/cancel`  | 已接受的取消意图            |
-| 续流         | `POST /ai/chat/sessions/:id/runs/:runId/resume`  | 先补快照再推增量的 SSE      |
-| 提交反馈     | `POST /ai/chat/sessions/:id/runs/:runId/respond` | 同一运行的续跑 SSE          |
+| 操作         | AI 应用路径                                     | 响应                        |
+| ------------ | ----------------------------------------------- | --------------------------- |
+| 聊天模型目录 | `GET /ai/chat/models`                           | 启用模型的展示字段          |
+| 会话列表     | `GET /ai/chat/sessions`                         | 当前用户会话                |
+| 创建会话     | `POST /ai/chat/sessions`                        | 新会话                      |
+| 名称修改     | `PUT /ai/chat/sessions/:id`                     | 更新后的标题/会话           |
+| 软删除会话   | `DELETE /ai/chat/sessions/:id`                  | 操作结果，运行中拒绝        |
+| 消息与状态   | `GET /ai/chat/sessions/:id/messages`            | 业务消息、active/latest Run |
+| 聊天流操作   | `POST /ai/chat/sessions/:id/runs`               | 按 `action` 返回 Run 的 SSE |
+| 停止         | `POST /ai/chat/sessions/:id/runs/:runId/cancel` | 已接受的取消意图            |
 
 一期个人聊天入口复用已有 `ai:chat:use`，各路由再检查属主与运行状态；模型管理继续使用精确的 `ai:model:*` 权限项。新增菜单/按钮、角色关系和前端类型声明在系统 MySQL/前端同步，不自动给所有角色授权。需要跨用户的运行管理时再单独定义管理权限。
 

@@ -5,13 +5,8 @@ import { RequirePermissions } from '@vivy-common/security'
 import type { Response } from 'express'
 import { ChatStreamService } from './chat-stream.service.js'
 import { ChatService } from './chat.service.js'
-import {
-  CreateChatRunDto,
-  ListChatSessionDto,
-  RespondChatRunDto,
-  RetryChatRunDto,
-  UpdateChatSessionDto,
-} from './dto/chat.dto.js'
+import { ChatRunValidationPipe, ListChatSessionDto, UpdateChatSessionDto } from './dto/chat.dto.js'
+import type { ChatRunDto } from './dto/chat.dto.js'
 
 /** AI聊天，所有入口使用系统签发的登录态与会话属主校验 */
 @Controller('ai/chat')
@@ -72,25 +67,28 @@ export class ChatController {
     return AjaxResult.success(await this.chatService.history(this.userId(), id))
   }
 
-  /** 发送并执行 */
+  /** 统一的 SSE 入口。每个 action 已经过对应的 DTO 校验。 */
   @Post('sessions/:id/runs')
   @RequirePermissions('ai:chat:use')
-  async send(@Param('id') id: string, @Body() data: CreateChatRunDto, @Res() response: Response) {
-    const prepared = await this.chatService.prepare(this.userId(), id, data)
-    await this.streamService.send(prepared, response)
-  }
+  async run(@Param('id') id: string, @Body(ChatRunValidationPipe) data: ChatRunDto, @Res() response: Response) {
+    const userId = this.userId()
 
-  /** 保留旧尝试的重试 */
-  @Post('sessions/:id/runs/:runId/retry')
-  @RequirePermissions('ai:chat:use')
-  async retry(
-    @Param('id') id: string,
-    @Param('runId') runId: string,
-    @Body() data: RetryChatRunDto,
-    @Res() response: Response
-  ) {
-    const prepared = await this.chatService.prepare(this.userId(), id, data, runId)
-    await this.streamService.send(prepared, response)
+    switch (data.action) {
+      case 'send':
+      case 'retry': {
+        const prepared = await this.chatService.prepare(userId, id, data)
+        if ('existingRunId' in prepared) return this.streamService.subscribe(prepared.existingRunId, response)
+        return this.streamService.send(prepared, response)
+      }
+      case 'resume':
+        await this.chatService.resume(userId, id, data.runId)
+        return this.streamService.subscribe(data.runId, response)
+      case 'approval':
+      case 'question': {
+        const prepared = await this.chatService.interaction(userId, id, data)
+        return this.streamService.send(prepared, response)
+      }
+    }
   }
 
   /** 停止当前运行，继续接收服务端最终快照 */
@@ -100,26 +98,5 @@ export class ChatController {
     const run = await this.chatService.cancel(this.userId(), id, runId)
     this.streamService.cancel(runId)
     return AjaxResult.success(run)
-  }
-
-  /** 接上已有运行，先补快照再接增量；中断或已结束时回放快照 */
-  @Post('sessions/:id/runs/:runId/resume')
-  @RequirePermissions('ai:chat:use')
-  async resume(@Param('id') id: string, @Param('runId') runId: string, @Res() response: Response) {
-    await this.chatService.resume(this.userId(), id, runId)
-    await this.streamService.subscribe(runId, response)
-  }
-
-  /** 提交用户反馈，从同一运行的中断现场继续执行 */
-  @Post('sessions/:id/runs/:runId/respond')
-  @RequirePermissions('ai:chat:use')
-  async respond(
-    @Param('id') id: string,
-    @Param('runId') runId: string,
-    @Body() data: RespondChatRunDto,
-    @Res() response: Response
-  ) {
-    const prepared = await this.chatService.respond(this.userId(), id, runId, data)
-    await this.streamService.send(prepared, response)
   }
 }

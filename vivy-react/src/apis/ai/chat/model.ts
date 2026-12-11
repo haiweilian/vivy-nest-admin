@@ -130,10 +130,10 @@ export interface ChatHistory {
   latestRun: AgentRun | null
 }
 
-/** 单项审批决定。 */
+/** 单项审批结果。 */
 export interface ChatApprovalDecision {
   id: string
-  decision: 'approve' | 'reject'
+  value: 'approved' | 'rejected'
 }
 
 /** 单道问题的答案。 */
@@ -142,10 +142,14 @@ export interface ChatQuestionAnswer {
   content: string
 }
 
-/** 聊天流接收的请求参数。 */
+/** 发送新消息与业务重试都创建新运行，可以按原请求 ID 恢复。 */
+export type NewChatRunParams =
+  | { action: 'send'; modelId: string; clientRequestId: string; message: string }
+  | { action: 'retry'; modelId: string; clientRequestId: string; runId: string }
+
+/** 接回运行、提交审批或回答问题都会更新已有运行的助手消息。 */
 export type ChatRunParams =
-  | { modelId: string; clientRequestId: string; message: string }
-  | { retryRunId: string; modelId: string; clientRequestId: string }
-  | { resumeRunId: string }
-  | { respondRunId: string; decisions: ChatApprovalDecision[] }
-  | { respondRunId: string; answers: ChatQuestionAnswer[] }
+  | NewChatRunParams
+  | { action: 'resume'; runId: string }
+  | { action: 'approval'; runId: string; decision: ChatApprovalDecision }
+  | { action: 'question'; runId: string; answers: ChatQuestionAnswer[] }

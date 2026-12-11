@@ -15,10 +15,11 @@ import type {
   ChatApprovalDecision,
   ChatQuestionAnswer,
   ChatRunParams,
+  NewChatRunParams,
 } from '@/apis/ai/chat'
 import { mergeAgentMessages } from '../helpers'
 import type { ConversationState } from '../hooks/useConversations'
-import { AgentChatProvider } from '../provider'
+import { AgentChatProvider, ChatRequestRejected } from '../provider'
 import Composer from './composer/Composer'
 import ComposerApproval from './composer/ComposerApproval'
 import ComposerQuestion from './composer/ComposerQuestion'
@@ -67,7 +68,7 @@ const roles: BubbleListProps['role'] = {
   },
 }
 
-/** 服务端消息状态映射为气泡状态 */
+/** 将消息状态转换为气泡状态 */
 function bubbleStatus(message: AgentMessage) {
   if (message.role === 'user') return 'local'
   if (message.status === 'complete') return 'success'
@@ -76,7 +77,7 @@ function bubbleStatus(message: AgentMessage) {
   return 'updating'
 }
 
-/** 请求进行中与连接失败时占位的气泡消息，序号排在最后 */
+/** 创建请求中或连接失败的占位气泡 */
 function pendingMessage(sessionId: string, status: AgentMessage['status'], error: string | null): AgentMessage {
   return {
     id: 'pending',
@@ -92,7 +93,7 @@ function pendingMessage(sessionId: string, status: AgentMessage['status'], error
   }
 }
 
-/** 每段会话拥有独立草稿、模型、运行和连接；隐藏只切换视图 */
+/** 管理单个会话的消息、草稿和运行状态 */
 export default function Chat({ session, models, visible, onSession, onState }: Props) {
   const [draft, setDraft] = useState('')
   const [modelId, setModelId] = useState('')
@@ -106,7 +107,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
   const senderRef = useRef<GetRef<typeof Sender>>(null)
   const liveRef = useRef(true)
   const submissionRef = useRef(false)
-  const sentDraftRef = useRef('')
+  const unconfirmedRunRef = useRef<NewChatRunParams | null>(null)
   const resumedRef = useRef<string | null>(null)
 
   const [provider] = useState(() => new AgentChatProvider(session.id))
@@ -119,7 +120,8 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     provider,
     conversationKey: session.id,
     requestPlaceholder: (params, { messages: current }) => {
-      if ('resumeRunId' in params || 'respondRunId' in params) {
+      // 续流、审批和答题时复用原助手气泡
+      if (params.action === 'resume' || params.action === 'approval' || params.action === 'question') {
         const existing = current.find((item) => item.id === run?.assistantMessageId)
         if (existing) return existing
       }
@@ -127,12 +129,15 @@ export default function Chat({ session, models, visible, onSession, onState }: P
       return pendingMessage(session.id, 'streaming', null)
     },
     requestFallback: (params, info) => {
-      if ('resumeRunId' in params) {
-        return info.messageInfo?.message ?? pendingMessage(session.id, 'failed', '连接失败')
-      }
-
       if (liveRef.current) {
-        setError(info.error.message || '连接中断，请重新加载')
+        if (
+          info.error instanceof ChatRequestRejected &&
+          (params.action === 'send' || params.action === 'retry') &&
+          params.clientRequestId === unconfirmedRunRef.current?.clientRequestId
+        ) {
+          unconfirmedRunRef.current = null
+        }
+        setError(info.error.message || '连接中断，请重新连接')
         submissionRef.current = false
         setConnecting(false)
       }
@@ -143,11 +148,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     },
   })
 
-  /**
-   * 拉取服务端快照并与本地合并
-   * 重载可能与流式更新同时发生，按更新时间合并，避免旧快照覆盖本地新内容
-   * 已挂载的消息沿用原来的 SDK ID，重载后气泡、折叠状态与流式渲染不会被重建
-   */
+  /** 加载会话快照并合并本地消息 */
   const load = useCallback(
     async (showLoading = true) => {
       if (showLoading) setLoading(true)
@@ -190,48 +191,43 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     [session.id, setMessages, onSession]
   )
 
-  /**
-   * 订阅运行事件
-   * run.started：服务端确认运行后才清掉本次提交的草稿，连接失败时保留用户输入；
-   * 用户消息按服务端 ID 去重、按业务序号插入，不依赖事件到达位置
-   * run.finished：同步结束快照并更新会话目录
-   */
+  /** 处理运行开始和结束事件 */
   useEffect(() => {
     return provider.subscribe((event) => {
-      if (!liveRef.current) return
+      if (!liveRef.current || (event.type !== 'run.started' && event.type !== 'run.finished')) return
+
+      submissionRef.current = false
+      setConnecting(false)
+      setError('')
+      setRun(event.run)
+
+      // 确认当前提交并清理已发送的草稿
+      const submitted = unconfirmedRunRef.current
+      unconfirmedRunRef.current = null
+      if (submitted?.action === 'send') {
+        setDraft((value) => (value === submitted.message ? '' : value))
+      }
 
       if (event.type === 'run.started') {
-        submissionRef.current = false
-        setConnecting(false)
-        setRun(event.run)
-
-        if (event.run.status === 'running' && sentDraftRef.current) {
-          const submitted = sentDraftRef.current
-          sentDraftRef.current = ''
-          setDraft((value) => (value === submitted ? '' : value))
-        }
-
+        const { userMessage } = event
         setMessages((previous) => {
-          if (previous.some((item) => item.message.id === event.userMessage.id)) return previous
+          if (previous.some((item) => item.message.id === userMessage.id)) return previous
 
-          return [...previous, { id: event.userMessage.id, message: event.userMessage, status: 'local' as const }].sort(
+          return [...previous, { id: userMessage.id, message: userMessage, status: 'local' as const }].sort(
             (a, b) => a.message.sequence - b.message.sequence
           )
         })
-      } else if (event.type === 'run.finished') {
-        submissionRef.current = false
-        setConnecting(false)
-        setRun(event.run)
+      }
+
+      if (event.type === 'run.finished') {
         setStopping(false)
         onSession(event.session)
+        if (submitted?.action === 'send') void load()
       }
     })
-  }, [provider, setMessages, onSession, session.id])
+  }, [provider, setMessages, onSession, load])
 
-  /**
-   * 首次加载，并在卸载时释放资源
-   * 收起面板与切换会话都不会卸载，只有真正卸载才中止流连接并清空 SDK 缓存
-   */
+  /** 首次加载会话，卸载时断开连接并清空消息缓存 */
   useEffect(() => {
     liveRef.current = true
 
@@ -245,28 +241,12 @@ export default function Chat({ session, models, visible, onSession, onState }: P
     }
   }, [load, provider, setMessages])
 
-  /**
-   * 接回仍在进行的运行
-   * 与发送共用同一条请求通路，由服务端补齐当前内容后再接增量
-   * 每条运行只接一次，接不回来保留快照，交给用户重新加载或停止
-   */
-  useEffect(() => {
-    if (run?.status !== 'running' || isRequesting) return
-    if (resumedRef.current === run.id) return
-
-    const target = messages.find((item) => item.message.id === run.assistantMessageId)
-    if (!target) return
-
-    resumedRef.current = run.id
-    onReload(target.id, { resumeRunId: run.id })
-  }, [run, isRequesting, messages, onReload])
-
-  // 流式增长与阅读位置由 Bubble.List 维护，只在重新显示或主动跟随时回到底部
+  /** 会话可见且开启跟随时滚动到底部 */
   useEffect(() => {
     if (visible && follow && !loading) listRef.current?.scrollTo({ top: 'bottom', behavior: 'instant' })
   }, [visible, follow, loading])
 
-  // 指针设备上重新显示时聚焦输入框，光标落在末尾
+  /** 鼠标等精确指针设备上，显示会话时聚焦输入框 */
   useEffect(() => {
     if (visible && !loading && window.matchMedia('(pointer: fine)').matches) senderRef.current?.focus({ cursor: 'end' })
   }, [visible, loading])
@@ -277,40 +257,59 @@ export default function Chat({ session, models, visible, onSession, onState }: P
   const hasPendingInteraction = Boolean(approval || question)
 
   const running = run?.status === 'running'
+  const retryable = run && ['failed', 'cancelled'].includes(run.status)
+  const selected = models.find((item) => item.id === modelId) || models[0]
+
   const busy = running || hasPendingInteraction || isRequesting
   const hasMessages = messages.some((item) => item.message.role === 'user') || isRequesting
+  const canStartRun = !loading && !running && !hasPendingInteraction
+
+  /** 向会话列表同步空白和忙碌状态 */
   const blank = loading || !hasMessages
-
-  const selected = models.find((item) => item.id === modelId) || models[0]
-  const retryable = run && ['failed', 'cancelled'].includes(run.status)
-
-  // 只向会话目录同步状态摘要，避免每个文本增量都刷新整个历史列表
   useEffect(() => {
     onState(session.id, { blank, running: busy })
   }, [session.id, blank, busy, onState])
 
-  /** 发送消息；重试会新建一次服务端运行并保留旧回复，不走 SDK 的覆盖式重生成 */
-  const send = (retry = false) => {
-    if (busy || submissionRef.current || loading || !selected || (!retry && !draft.trim())) return
+  /** 检查是否正在提交或接收消息流 */
+  const hasActiveRequest = useCallback(() => isRequesting || submissionRef.current, [isRequesting])
 
+  /** 标记提交中，防止重复提交 */
+  const beginSubmission = () => {
     submissionRef.current = true
     setConnecting(true)
     setError('')
+  }
+
+  /** 清理旧占位并开启新运行的消息流 */
+  const openNewRunStream = (params: NewChatRunParams) => {
+    beginSubmission()
+    unconfirmedRunRef.current = params
     setFollow(true)
     listRef.current?.scrollTo({ top: 'bottom', behavior: 'instant' })
-    sentDraftRef.current = retry ? '' : draft
     setMessages((previous) => previous.filter((item) => item.message.id !== 'pending'))
+    onRequest(params)
+  }
 
-    onRequest({
+  /** 发送当前草稿 */
+  const send = () => {
+    if (!canStartRun || hasActiveRequest()) return
+    if (!selected || !draft.trim()) return
+
+    const unconfirmed = unconfirmedRunRef.current
+    const sameMessage =
+      unconfirmed?.action === 'send' && unconfirmed.modelId === selected.id && unconfirmed.message === draft
+    openNewRunStream({
+      action: 'send',
       modelId: selected.id,
-      clientRequestId: crypto.randomUUID(),
-      ...(retry ? { retryRunId: run!.id } : { message: draft }),
+      message: draft,
+      clientRequestId: sameMessage ? unconfirmed.clientRequestId : crypto.randomUUID(),
     })
   }
 
-  /** 停止只提交取消意图，继续接收最终快照；直接 abort 会丢掉服务端的收尾结果 */
+  /** 请求取消运行并接收最终结果 */
   const stop = async () => {
-    if (!run || stopping || (hasPendingInteraction && (isRequesting || submissionRef.current))) return
+    if (!run || stopping) return
+    if (hasPendingInteraction && hasActiveRequest()) return
 
     setStopping(true)
 
@@ -319,24 +318,77 @@ export default function Chat({ session, models, visible, onSession, onState }: P
       if (result.status === 'running') return
       await load(false)
     } catch {
-      // 取消失败时回到可再次点击的状态，最终快照仍以流事件为准
+      // 取消失败后允许再次停止
     }
 
     setStopping(false)
   }
 
-  /** 原助手消息接收中断恢复后的快照和后续增量。 */
-  const respond = (data: { decisions: ChatApprovalDecision[] } | { answers: ChatQuestionAnswer[] }) => {
-    if (!run || !assistant || isRequesting || stopping || submissionRef.current) return
+  /** 复用原用户消息重新生成回复 */
+  const retry = () => {
+    if (!canStartRun || hasActiveRequest()) return
+    if (!selected || !retryable) return
 
-    submissionRef.current = true
-    resumedRef.current = null
-    setConnecting(true)
-    setError('')
-    onReload(assistant.id, { respondRunId: run.id, ...data })
+    const unconfirmed = unconfirmedRunRef.current
+    const sameRun =
+      unconfirmed?.action === 'retry' && unconfirmed.modelId === selected.id && unconfirmed.runId === run.id
+    openNewRunStream({
+      action: 'retry',
+      runId: run.id,
+      modelId: selected.id,
+      clientRequestId: sameRun ? unconfirmed.clientRequestId : crypto.randomUUID(),
+    })
   }
 
-  /** 组装气泡列表；pending 占位只在请求进行中显示，操作栏只出现在非流式的助手回复上 */
+  /** 续接进行中的运行并更新原助手气泡 */
+  const resume = useCallback(() => {
+    if (hasActiveRequest()) return
+    if (run?.status !== 'running' || !assistant) return
+    if (unconfirmedRunRef.current || resumedRef.current === run.id) return
+
+    resumedRef.current = run.id
+    onReload(assistant.id, { action: 'resume', runId: run.id })
+  }, [run, assistant, hasActiveRequest, onReload])
+
+  useEffect(() => {
+    resume()
+  }, [resume])
+
+  /** 重发未确认的请求，或刷新快照后续流 */
+  const reconnect = () => {
+    if (hasActiveRequest()) return
+
+    const unconfirmed = unconfirmedRunRef.current
+    if (unconfirmed) {
+      openNewRunStream(unconfirmed)
+      return
+    }
+
+    resumedRef.current = null
+    void load()
+  }
+
+  /** 提交当前审批决定 */
+  const submitApproval = (decision: ChatApprovalDecision) => {
+    if (stopping || hasActiveRequest()) return
+    if (!run || !assistant || !approval) return
+
+    beginSubmission()
+    resumedRef.current = null
+    onReload(assistant.id, { action: 'approval', runId: run.id, decision })
+  }
+
+  /** 提交当前问答的所有答案 */
+  const submitQuestion = (answers: ChatQuestionAnswer[]) => {
+    if (stopping || hasActiveRequest()) return
+    if (!run || !assistant || !question) return
+
+    beginSubmission()
+    resumedRef.current = null
+    onReload(assistant.id, { action: 'question', runId: run.id, answers })
+  }
+
+  /** 组装消息气泡和回复操作栏 */
   const items = messages
     .filter(({ message: item }) => item.id !== 'pending' || isRequesting)
     .map(({ id, message: item, status }) => ({
@@ -354,7 +406,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
           <Footer
             value={item}
             retryDisabled={busy || !selected}
-            onRetry={retryable && run.assistantMessageId === item.id ? () => send(true) : undefined}
+            onRetry={retryable && run.assistantMessageId === item.id ? retry : undefined}
           />
         ) : undefined,
     }))
@@ -406,20 +458,20 @@ export default function Chat({ session, models, visible, onSession, onState }: P
             type="warning"
             title={error}
             action={
-              <Button size="small" disabled={isRequesting} onClick={() => void load()}>
-                重新加载
+              <Button size="small" disabled={isRequesting || connecting} onClick={reconnect}>
+                重新连接
               </Button>
             }
           />
         ) : null}
 
-        {running && !isRequesting ? (
+        {running && !isRequesting && !error ? (
           <Alert
             type="info"
-            title="上次回复尚未收尾，可停止或重新加载已保存的消息"
+            title="上次回复尚未收尾，可重新连接或停止回复"
             action={
-              <Button size="small" onClick={() => void load()}>
-                重新加载
+              <Button size="small" onClick={reconnect}>
+                重新连接
               </Button>
             }
           />
@@ -436,7 +488,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
             key={approval.id}
             approval={approval}
             busy={isRequesting || connecting || stopping}
-            onDecide={(decision) => respond({ decisions: [{ id: approval.id, decision }] })}
+            onSubmit={submitApproval}
             onStop={() => void stop()}
           />
         ) : question?.type === 'question' ? (
@@ -444,7 +496,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
             key={question.id}
             question={question}
             busy={isRequesting || connecting || stopping}
-            onAnswer={(answers) => respond({ answers })}
+            onSubmit={submitQuestion}
             onStop={() => void stop()}
           />
         ) : (
@@ -457,7 +509,7 @@ export default function Chat({ session, models, visible, onSession, onState }: P
             running={running}
             busy={busy}
             stopping={stopping}
-            onSend={() => send()}
+            onSend={send}
             onStop={() => void stop()}
           >
             <ModelPicker models={models} value={selected?.id || ''} disabled={connecting} onChange={setModelId} />

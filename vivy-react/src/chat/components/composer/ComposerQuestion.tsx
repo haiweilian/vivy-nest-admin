@@ -7,12 +7,12 @@ import './composer.less'
 interface Props {
   question: AgentQuestionPart
   busy: boolean
-  onAnswer: (answers: ChatQuestionAnswer[]) => void
+  onSubmit: (answers: ChatQuestionAnswer[]) => void
   onStop: () => void
 }
 
 /** 逐题选择或填写答案，答齐后提交。 */
-export default function ComposerQuestion({ question, busy, onAnswer, onStop }: Props) {
+export default function ComposerQuestion({ question, busy, onSubmit, onStop }: Props) {
   const [index, setIndex] = useState(0)
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({})
   const [drafts, setDrafts] = useState<Record<string, string>>({})
@@ -114,7 +114,7 @@ export default function ComposerQuestion({ question, busy, onAnswer, onStop }: P
           type="primary"
           loading={busy}
           disabled={answered !== questions.length}
-          onClick={() => onAnswer(answers)}
+          onClick={() => onSubmit(answers)}
         >
           {questions.length > 1 ? `提交回答（${answered}/${questions.length}）` : '提交回答'}
         </Button>

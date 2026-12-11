@@ -1,6 +1,5 @@
 import { createServer } from 'node:http'
 
-/** 供应商收到的请求，用例据此断言轮次、工具清单与调用次数 */
 export interface ProviderCall {
   model: string
   messages: { role: string; content: string }[]
@@ -26,15 +25,13 @@ interface ToolCall {
   args: Record<string, unknown>
 }
 
-/** 慢响应先输出正文再停住，覆盖取消和断连时保留部分回复 */
 const SLOW_DELAY_MS = 5_000
 
-/** 按用户输入决定这一轮是否发起工具调用，工具结果返回后改为输出正文 */
 function getToolCalls(prompt: string, tools: string[]): ToolCall[] {
-  if (prompt === '测试 MCP 工具' && tools.includes('system_system_hello')) {
-    return [{ name: 'system_system_hello', args: { name: '测试用户' } }]
+  if (prompt === 'Test an MCP tool' && tools.includes('system_system_hello')) {
+    return [{ name: 'system_system_hello', args: { name: 'Test User' } }]
   }
-  if (prompt === '测试 MCP 资源和提示词' && tools.includes('mcp_list_resources')) {
+  if (prompt === 'Test MCP resources and prompts' && tools.includes('mcp_list_resources')) {
     return [
       { name: 'mcp_list_resources', args: { server: 'system' } },
       { name: 'mcp_list_resources', args: { server: 'system', templates: true } },
@@ -42,68 +39,64 @@ function getToolCalls(prompt: string, tools: string[]): ToolCall[] {
       { name: 'mcp_list_prompts', args: { server: 'system' } },
       {
         name: 'mcp_get_prompt',
-        args: { server: 'system', name: 'system_report_summary', arguments: { subject: '工单' } },
+        args: { server: 'system', name: 'system_report_summary', arguments: { subject: 'work orders' } },
       },
     ]
   }
-  if (prompt === '测试文件' && tools.includes('write_file')) {
+  if (prompt === 'Create a test file' && tools.includes('write_file')) {
     return [
-      { name: 'write_todos', args: { todos: [{ content: '保存工作文件', status: 'completed' }] } },
-      { name: 'write_file', args: { file_path: '/report.md', content: '测试报告内容' } },
+      { name: 'write_todos', args: { todos: [{ content: 'Save the working file', status: 'completed' }] } },
+      { name: 'write_file', args: { file_path: '/report.md', content: 'Test report contents' } },
     ]
   }
-  if (prompt === '读取文件' && tools.includes('read_file')) {
+  if (prompt === 'Read the test file' && tools.includes('read_file')) {
     return [{ name: 'read_file', args: { file_path: '/report.md' } }]
   }
-  if (prompt === '测试批量文件' && tools.includes('write_file')) {
+  if (prompt === 'Create multiple test files' && tools.includes('write_file')) {
     return [
-      { name: 'write_file', args: { file_path: '/report.md', content: '测试报告内容' } },
-      { name: 'write_file', args: { file_path: '/keep.md', content: '测试保留内容' } },
+      { name: 'write_file', args: { file_path: '/report.md', content: 'Test report contents' } },
+      { name: 'write_file', args: { file_path: '/keep.md', content: 'Retained test file contents' } },
     ]
   }
-  if (prompt === '读取保留文件' && tools.includes('read_file')) {
+  if (prompt === 'Read the retained file' && tools.includes('read_file')) {
     return [{ name: 'read_file', args: { file_path: '/keep.md' } }]
   }
-  if (prompt === '删除文件' && tools.includes('delete')) {
+  if (prompt === 'Delete the test file' && tools.includes('delete')) {
     return [{ name: 'delete', args: { file_path: '/report.md' } }]
   }
-  if (prompt === '批量删除文件' && tools.includes('delete')) {
+  if (prompt === 'Delete multiple files' && tools.includes('delete')) {
     return [
       { name: 'delete', args: { file_path: '/report.md' } },
       { name: 'delete', args: { file_path: '/keep.md' } },
     ]
   }
-  if (prompt === '并行删除' && tools.includes('delete')) {
+  if (prompt === 'Delete files in parallel' && tools.includes('delete')) {
     return [
       { name: 'delete', args: { file_path: '/report.md' } },
       { name: 'delete', args: { file_path: '/keep.md' } },
     ]
   }
-  if (prompt === '并行删除和写入' && tools.includes('delete') && tools.includes('write_file')) {
+  if (prompt === 'Delete and write files in parallel' && tools.includes('delete') && tools.includes('write_file')) {
     return [
       { name: 'delete', args: { file_path: '/report.md' } },
-      { name: 'write_file', args: { file_path: '/keep.md', content: '测试保留内容' } },
+      { name: 'write_file', args: { file_path: '/keep.md', content: 'Retained test file contents' } },
     ]
   }
-  if (['询问用户', '先询问再删除'].includes(prompt) && tools.includes('ask_user')) {
+  if (['Ask the user', 'Ask before deleting'].includes(prompt) && tools.includes('ask_user')) {
     const question = {
       name: 'ask_user',
       args: {
         questions: [
-          { content: '选择报告格式', options: ['Markdown', '纯文本'] },
-          { content: '选择报告语气', options: ['正式', '简明'] },
+          { content: 'Choose the report format', options: ['Markdown', 'Plain text'] },
+          { content: 'Choose the report tone', options: ['Formal', 'Concise'] },
         ],
       },
     }
-    return prompt === '询问用户' ? [question] : [question, { name: 'delete', args: { file_path: '/report.md' } }]
+    return prompt === 'Ask the user' ? [question] : [question, { name: 'delete', args: { file_path: '/report.md' } }]
   }
   return []
 }
 
-/**
- * 用真实模型SDK的协议模拟供应商：正文分片、工具调用、失败与慢响应都在本地回环完成，
- * 用例因此可以验证规划、工作文件、重试和取消，而不调用付费模型。
- */
 export async function chatProviderServer(): Promise<ChatProviderServer> {
   const calls: ProviderCall[] = []
   const server = createServer(async (request, response) => {
@@ -137,10 +130,10 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
     delta({ role: 'assistant', content: '' })
 
     if (body.model === 'slow') {
-      delta({ content: '部分回复' })
+      delta({ content: 'Partial reply' })
       setTimeout(() => {
         if (response.destroyed) return
-        delta({ content: '已完成' }, 'stop')
+        delta({ content: 'Done' }, 'stop')
         done()
       }, SLOW_DELAY_MS).unref()
       return
@@ -151,11 +144,11 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
     const prompt = body.messages[userIndex]?.content ?? ''
     const step = body.messages.slice(userIndex + 1).filter((item) => item.role === 'tool').length
     const plan = getToolCalls(prompt, tools)
-    const parallel = ['并行删除', '并行删除和写入'].includes(prompt)
+    const parallel = ['Delete files in parallel', 'Delete and write files in parallel'].includes(prompt)
     const toolCalls = parallel ? (step === 0 ? plan : []) : plan.slice(step, step + 1)
 
     if (toolCalls.length) {
-      if (toolCalls[0].name === 'delete') delta({ content: '准备删除工作文件。' })
+      if (toolCalls[0].name === 'delete') delta({ content: 'Preparing to delete the working file.' })
       delta(
         {
           tool_calls: toolCalls.map((tool, index) => ({
@@ -169,7 +162,7 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
       )
     } else {
       const turns = body.messages.filter((item) => item.role === 'user').length
-      const text = last?.role === 'tool' ? `工具执行完成：${last.content}` : `第${turns}轮回复：${prompt}`
+      const text = last?.role === 'tool' ? `Tool completed: ${last.content}` : `Turn ${turns} reply: ${prompt}`
       delta({ content: text.slice(0, 5) })
       delta({ content: text.slice(5) }, 'stop')
     }

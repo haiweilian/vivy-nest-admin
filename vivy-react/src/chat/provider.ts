@@ -6,6 +6,9 @@ import { listChatModels } from '@/apis/ai/chat'
 import { getToken } from '@/utils/auth'
 import { applyAgentEvent } from './helpers'
 
+/** 业务拒绝已得到服务端确认，可以丢弃尚未确认的原请求。 */
+export class ChatRequestRejected extends Error {}
+
 /** 每个会话单独的 Provider；SDK 只维护一份完整消息集合 */
 export class AgentChatProvider extends AbstractChatProvider<AgentMessage, ChatRunParams, SSEOutput> {
   private current?: AgentMessage
@@ -20,32 +23,10 @@ export class AgentChatProvider extends AbstractChatProvider<AgentMessage, ChatRu
         manual: true,
         streamTimeout: 210_000,
         retryTimes: 0,
-        /**
-         * 按请求里的运行 ID 选择对应地址，并构造对应的请求体
-         * 各动作共用同一套分帧与消息累积；传输层不自动重发，SDK 传入的 AbortSignal 原样保留
-         * 非流式响应转成业务错误抛出，登录失效沿用项目现有处理入口
-         */
-        fetch: async (baseURL, options) => {
-          const params = JSON.parse(String(options.body)) as ChatRunParams
-
-          let url = String(baseURL)
-          let body: object | undefined
-          if ('retryRunId' in params) {
-            url = `${baseURL}/${params.retryRunId}/retry`
-            body = { modelId: params.modelId, clientRequestId: params.clientRequestId }
-          } else if ('resumeRunId' in params) {
-            url = `${baseURL}/${params.resumeRunId}/resume`
-          } else if ('respondRunId' in params) {
-            const { respondRunId, ...data } = params
-            url = `${baseURL}/${respondRunId}/respond`
-            body = data
-          } else {
-            body = params
-          }
-
+        // 所有 action 使用同一路径；读取最新令牌，并透传请求体与 AbortSignal。
+        fetch: async (url, options) => {
           const response = await fetch(url, {
             ...options,
-            body: JSON.stringify(body),
             headers: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${getToken() || ''}`,
@@ -56,9 +37,12 @@ export class AgentChatProvider extends AbstractChatProvider<AgentMessage, ChatRu
             return response
           }
 
-          const error = await response.json().catch(() => ({ message: '回复连接失败，请重试' }))
-          if (error.code === 401) await listChatModels()
-          throw new Error(error.message || '回复连接失败，请重试')
+          const error = await response.json().catch(() => null)
+          if (error?.code === 401 || response.status === 401) await listChatModels()
+          if (response.ok && error?.code >= 400 && error.code < 500) {
+            throw new ChatRequestRejected(error.message || '聊天请求被拒绝')
+          }
+          throw new Error(error?.message || '回复连接失败，请重新连接')
         },
       }),
     })
@@ -92,7 +76,7 @@ export class AgentChatProvider extends AbstractChatProvider<AgentMessage, ChatRu
    */
   transformMessage({ chunk, originMessage }: TransformMessage<AgentMessage, SSEOutput>): AgentMessage {
     if (!chunk) {
-      if (!this.finished) throw new Error('回复连接中断，请重新加载已保存的消息')
+      if (!this.finished) throw new Error('回复连接中断，请重新连接')
       return this.current!
     }
 
