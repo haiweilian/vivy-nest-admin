@@ -35,6 +35,8 @@ pnpm run docker:base
 pnpm run build:common
 ```
 
+在仓库根目录运行 `pnpm dev`，用方向键选择子包并按回车启动。菜单会自动列出定义了 `dev` 脚本的子包。
+
 启动后端开发服务，通过 http://localhost:9200 访问。
 
 ```sh
