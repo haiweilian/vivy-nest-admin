@@ -1,5 +1,5 @@
 import type { AgentMessage, AgentPart, AgentStreamEvent } from '@/apis/ai/chat/model'
-import { parseDateTime } from '@/utils/date'
+import { formatDateTime, parseDateTime } from '@/utils/date'
 
 /**
  * 合并会话历史与本地流输出，按更新时间保留同一条消息的较新版本。
@@ -49,7 +49,7 @@ export function applyAgentEvent(messages: AgentMessage[], event: AgentStreamEven
         id,
         text: (previous?.text ?? '') + event.delta,
         status: previous?.status ?? 'running',
-        startedAt: previous?.startedAt ?? parseDateTime(message.updateTime).toISOString(),
+        startedAt: previous?.startedAt ?? formatDateTime(parseDateTime(message.updateTime)),
         ...(previous?.finishedAt ? { finishedAt: previous.finishedAt } : {}),
       }
     } else {
@@ -64,7 +64,7 @@ export function applyAgentEvent(messages: AgentMessage[], event: AgentStreamEven
     return {
       ...message,
       parts: current ? message.parts.map((item) => (item.id === id ? part : item)) : [...message.parts, part],
-      updateTime: new Date().toISOString(),
+      updateTime: formatDateTime(new Date()),
     }
   })
 }

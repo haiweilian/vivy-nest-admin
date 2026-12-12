@@ -18,7 +18,7 @@ export function formatDate(value?: string | null) {
 }
 
 /** 格式化为 yyyy-MM-dd HH:mm:ss，与后端 DateUtils.formatDateTime 保持一致 */
-export function formatDateTime(value?: string | null) {
+export function formatDateTime(value?: string | Date | null) {
   if (!value) return ''
   const date = dayjs(value)
   return date.isValid() ? date.format('YYYY-MM-DD HH:mm:ss') : ''

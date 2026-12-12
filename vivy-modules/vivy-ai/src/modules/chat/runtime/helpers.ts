@@ -1,3 +1,4 @@
+import { DateUtils } from '@vivy-common/core'
 import * as z from 'zod'
 import type { AgentPart, AgentRunStatus } from '../schemas.js'
 
@@ -105,7 +106,7 @@ export function readToolResult(value: unknown): ToolResult {
 export function finishAgentParts(
   parts: AgentPart[],
   status: Exclude<AgentRunStatus, 'running'>,
-  finishedAt = new Date().toISOString()
+  finishedAt = DateUtils.formatDateTime()
 ): AgentPart[] {
   return parts.map((part) => {
     if (part.type === 'approval' || part.type === 'question') {

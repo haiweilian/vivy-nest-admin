@@ -5,7 +5,7 @@ import { Command } from '@langchain/langgraph'
 import type { MCPAdapter, MCPAdapterConfig } from '@langchain/mcp-adapters'
 import { HttpStatus, Injectable, Logger } from '@nestjs/common'
 import { ConfigService } from '@vivy-common/config'
-import { SecurityContext, ServiceException } from '@vivy-common/core'
+import { DateUtils, SecurityContext, ServiceException } from '@vivy-common/core'
 import type { Response } from 'express'
 import { isToolApprovalInterrupt } from 'langchain'
 import { DataSource } from 'typeorm'
@@ -92,7 +92,7 @@ export class ChatStreamService {
       const run = await manager.findOneByOrFail(AiChatRun, { id: current.id })
       const message = await manager.findOneByOrFail(AiChatMessage, { id: run.assistantMessageId })
 
-      const now = new Date().toISOString()
+      const now = DateUtils.formatDateTime()
       if (interrupt && run.cancelRequestedAt) {
         status = 'cancelled'
         error = null

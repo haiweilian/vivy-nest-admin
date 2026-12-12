@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { ServiceException } from '@vivy-common/core'
+import { DateUtils, ServiceException } from '@vivy-common/core'
 import type { ToolApprovalDecision } from 'langchain'
 import { nanoid } from 'nanoid'
 import { paginate } from 'nestjs-typeorm-paginate'
@@ -228,7 +228,7 @@ export class ChatService {
       )
 
       // 会话：更新最后消息时间用于列表排序。
-      session.lastMessageAt = new Date().toISOString()
+      session.lastMessageAt = DateUtils.formatDateTime()
       await manager.save(session)
 
       return {
@@ -254,7 +254,7 @@ export class ChatService {
 
       // 执行中先记录停止请求，由流服务中止并保存最终回复。
       if (run.status === 'running') {
-        run.cancelRequestedAt = new Date().toISOString()
+        run.cancelRequestedAt = DateUtils.formatDateTime()
         await manager.save(run)
       }
 
@@ -262,7 +262,7 @@ export class ChatService {
       else if (run.interrupt) {
         const message = await manager.findOneByOrFail(AiChatMessage, { id: run.assistantMessageId })
         run.status = 'cancelled'
-        run.finishedAt = run.cancelRequestedAt = new Date().toISOString()
+        run.finishedAt = run.cancelRequestedAt = DateUtils.formatDateTime()
         run.interrupt = null
         message.status = 'cancelled'
         message.parts = finishAgentParts(message.parts, 'cancelled', run.finishedAt)

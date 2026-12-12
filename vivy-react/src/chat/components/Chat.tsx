@@ -17,6 +17,7 @@ import type {
   ChatRunParams,
   NewChatRunParams,
 } from '@/apis/ai/chat'
+import { formatDateTime } from '@/utils/date'
 import { mergeAgentMessages } from '../helpers'
 import type { ConversationState } from '../hooks/useConversations'
 import { AgentChatProvider, ChatRequestRejected } from '../provider'
@@ -79,6 +80,7 @@ function bubbleStatus(message: AgentMessage) {
 
 /** 创建请求中或连接失败的占位气泡 */
 function pendingMessage(sessionId: string, status: AgentMessage['status'], error: string | null): AgentMessage {
+  const now = formatDateTime(new Date())
   return {
     id: 'pending',
     sessionId,
@@ -88,8 +90,8 @@ function pendingMessage(sessionId: string, status: AgentMessage['status'], error
     parts: [],
     status,
     error,
-    createTime: new Date().toISOString(),
-    updateTime: new Date().toISOString(),
+    createTime: now,
+    updateTime: now,
   }
 }
 

@@ -1,4 +1,5 @@
 import type { ProtocolEvent } from '@langchain/langgraph/stream'
+import { DateUtils } from '@vivy-common/core'
 import type { ToolApprovalRequest } from 'langchain'
 import { nanoid } from 'nanoid'
 import type { AgentPart, AgentRunStatus, AgentStreamEvent } from '../schemas.js'
@@ -144,7 +145,7 @@ export class AgentProtocol {
   private completeReasoning(message: ModelMessage) {
     const part = this.partsById.get(message.reasoningId)
     if (part?.type === 'reasoning' && part.status === 'running') {
-      this.part({ ...part, status: 'completed', finishedAt: new Date().toISOString() })
+      this.part({ ...part, status: 'completed', finishedAt: DateUtils.formatDateTime() })
     }
   }
 
@@ -204,7 +205,7 @@ export class AgentProtocol {
           id: message.reasoningId,
           text: '',
           status: 'running',
-          startedAt: new Date().toISOString(),
+          startedAt: DateUtils.formatDateTime(),
         })
       }
     }
