@@ -44,6 +44,7 @@ vivy
 │       └── vivy-plugin-config                      // Config插件
 │       └── vivy-plugin-mybatis                     // Mybatis插件
 ├── vivy-modules          // 业务模块
+│       └── vivy-ai                                 // AI模块
 │       └── vivy-system                             // 系统模块
 │       └── vivy-template                           // 模版模块
 ```
