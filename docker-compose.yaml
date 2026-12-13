@@ -44,3 +44,10 @@ services:
       - ./docker/redis/data:/data
       - ./docker/redis/conf/redis.conf:/home/redis/redis.conf
     command: redis-server /home/redis/redis.conf
+  vivy-admin-qdrant:
+    container_name: vivy-admin-qdrant
+    image: qdrant/qdrant:v1.15.5
+    ports:
+      - '127.0.0.1:6333:6333'
+    volumes:
+      - ./docker/qdrant/data:/qdrant/storage

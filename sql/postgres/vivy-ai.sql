@@ -1,5 +1,3 @@
--- 仅初始化 AI 业务表，系统用户、角色、菜单和权限仍由 vivy-system 的 MySQL 管理。
-
 /*
  Navicat Premium Dump SQL
 
@@ -201,3 +199,78 @@ CREATE UNIQUE INDEX "uq_ai_chat_run_running" ON "public"."ai_chat_run" USING btr
 -- Primary Key structure for table ai_chat_run
 -- ----------------------------
 ALTER TABLE "public"."ai_chat_run" ADD CONSTRAINT "PK_be5ff556cb2835b67560469bf21" PRIMARY KEY ("id");
+
+-- ----------------------------
+-- Table structure for ai_knowledge_document
+-- ----------------------------
+DROP TABLE IF EXISTS "public"."ai_knowledge_document";
+CREATE TABLE "public"."ai_knowledge_document" (
+  "id" uuid NOT NULL,
+  "title" varchar(200) COLLATE "pg_catalog"."default" NOT NULL,
+  "content" text COLLATE "pg_catalog"."default" NOT NULL,
+  "status" varchar(12) COLLATE "pg_catalog"."default" NOT NULL DEFAULT 'pending'::character varying,
+  "create_time" timestamp(6) NOT NULL DEFAULT now(),
+  "update_time" timestamp(6) NOT NULL DEFAULT now(),
+  "parent_id" uuid
+);
+
+ALTER TABLE "public"."ai_knowledge_document" OWNER TO "postgres";
+COMMENT ON COLUMN "public"."ai_knowledge_document"."id" IS '文档ID';
+COMMENT ON COLUMN "public"."ai_knowledge_document"."title" IS '文档标题';
+COMMENT ON COLUMN "public"."ai_knowledge_document"."content" IS '文档原文';
+COMMENT ON COLUMN "public"."ai_knowledge_document"."status" IS '索引状态';
+COMMENT ON COLUMN "public"."ai_knowledge_document"."create_time" IS '创建时间';
+COMMENT ON COLUMN "public"."ai_knowledge_document"."update_time" IS '更新时间';
+COMMENT ON COLUMN "public"."ai_knowledge_document"."parent_id" IS '父文档ID';
+
+-- ----------------------------
+-- Indexes structure for table ai_knowledge_document
+-- ----------------------------
+CREATE INDEX "idx_ai_knowledge_document_list" ON "public"."ai_knowledge_document" USING btree (
+  "create_time" "pg_catalog"."timestamp_ops" ASC NULLS LAST,
+  "id" "pg_catalog"."uuid_ops" ASC NULLS LAST
+);
+CREATE INDEX "idx_ai_knowledge_document_parent" ON "public"."ai_knowledge_document" USING btree (
+  "parent_id" "pg_catalog"."uuid_ops" ASC NULLS LAST
+);
+CREATE INDEX "idx_ai_knowledge_document_queue" ON "public"."ai_knowledge_document" USING btree (
+  "update_time" "pg_catalog"."timestamp_ops" ASC NULLS LAST,
+  "id" "pg_catalog"."uuid_ops" ASC NULLS LAST
+) WHERE status::text = 'pending'::text;
+
+-- ----------------------------
+-- Primary Key structure for table ai_knowledge_document
+-- ----------------------------
+ALTER TABLE "public"."ai_knowledge_document" ADD CONSTRAINT "ai_knowledge_document_pkey" PRIMARY KEY ("id");
+
+-- ----------------------------
+-- Table structure for ai_knowledge_chunk
+-- ----------------------------
+DROP TABLE IF EXISTS "public"."ai_knowledge_chunk";
+CREATE TABLE "public"."ai_knowledge_chunk" (
+  "id" uuid NOT NULL,
+  "document_id" uuid NOT NULL,
+  "ordinal" int4 NOT NULL,
+  "heading" text COLLATE "pg_catalog"."default",
+  "content" text COLLATE "pg_catalog"."default" NOT NULL
+);
+
+ALTER TABLE "public"."ai_knowledge_chunk" OWNER TO "postgres";
+COMMENT ON COLUMN "public"."ai_knowledge_chunk"."id" IS '片段和向量共用的ID';
+COMMENT ON COLUMN "public"."ai_knowledge_chunk"."document_id" IS '文档ID';
+COMMENT ON COLUMN "public"."ai_knowledge_chunk"."ordinal" IS '片段顺序';
+COMMENT ON COLUMN "public"."ai_knowledge_chunk"."heading" IS '标题路径';
+COMMENT ON COLUMN "public"."ai_knowledge_chunk"."content" IS '片段正文';
+
+-- ----------------------------
+-- Indexes structure for table ai_knowledge_chunk
+-- ----------------------------
+CREATE UNIQUE INDEX "uq_ai_knowledge_chunk_order" ON "public"."ai_knowledge_chunk" USING btree (
+  "document_id" "pg_catalog"."uuid_ops" ASC NULLS LAST,
+  "ordinal" "pg_catalog"."int4_ops" ASC NULLS LAST
+);
+
+-- ----------------------------
+-- Primary Key structure for table ai_knowledge_chunk
+-- ----------------------------
+ALTER TABLE "public"."ai_knowledge_chunk" ADD CONSTRAINT "ai_knowledge_chunk_pkey" PRIMARY KEY ("id");

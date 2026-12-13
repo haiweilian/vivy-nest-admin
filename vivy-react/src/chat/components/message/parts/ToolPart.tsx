@@ -1,5 +1,6 @@
 import {
   ExclamationCircleOutlined,
+  FileSearchOutlined,
   FileTextOutlined,
   LoadingOutlined,
   RightOutlined,
@@ -47,10 +48,11 @@ const toolDescriptors: Record<string, ToolDescriptor> = {
   edit_file: { render: defaultRender },
 }
 
-/** 状态优先，其余按工具名区分：文件类用文件图标，其他用工具图标。 */
+/** 运行中和失败时显示状态图标，其余按工具名称选择图标。 */
 function toolIcon(part: AgentToolPart) {
   if (part.status === 'running') return <LoadingOutlined spin />
   if (part.status === 'failed') return <ExclamationCircleOutlined />
+  if (part.name === 'search_knowledge') return <FileSearchOutlined />
   return part.name.includes('file') ? <FileTextOutlined /> : <ToolOutlined />
 }
 

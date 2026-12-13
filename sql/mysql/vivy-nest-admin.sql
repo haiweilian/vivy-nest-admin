@@ -87,7 +87,7 @@ INSERT INTO `sys_menu` VALUES (1, 0, '系统管理', 'M', 1, '0', 'system',     
 INSERT INTO `sys_menu` VALUES (2, 0, '系统监控', 'M', 2, '0', 'monitor',                                       NULL, NULL, NULL, 'ant-design:fund-outlined',    '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (3, 0, '系统工具', 'M', 3, '0', 'tool',                                          NULL, NULL, NULL, 'ant-design:tool-outlined',    '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (4, 0, '文档管理', 'M', 4, '0', 'docs',                                          NULL, NULL, NULL, 'ant-design:file-text-outlined', '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (5, 0, 'AI大模型', 'M', 5, '1', 'ai',                                           NULL, NULL, NULL, 'ant-design:robot-outlined',   '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (5, 0, 'AI大模型', 'M', 5, '0', 'ai',                                           NULL, NULL, NULL, 'ant-design:robot-outlined',   '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (9, 0, '项目源码', 'M', 9, '0', 'https://github.com/haiweilian/vivy-nest-admin', NULL, NULL, NULL, 'ant-design:link-outlined',    '1', '1', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 二级菜单
@@ -111,6 +111,7 @@ INSERT INTO `sys_menu` VALUES (116, 3, '文件上传', 'C', 2, '0', 'file',     
 INSERT INTO `sys_menu` VALUES (117, 3, '系统接口', 'C', 3, '0', 'swagger',     'tool/swagger/index',        NULL, 'tool:swagger:list',     NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (118, 4, '文档空间', 'C', 1, '0', 'space',       'docs/space/index',          NULL, 'doc:space:list',        NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (119, 5, '模型管理', 'C', 1, '1', 'model',       'ai/model/index',            NULL, 'ai:model:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (120, 5, '知识文档', 'C', 3, '0', 'knowledge',   'ai/knowledge/index',        NULL, 'ai:knowledge:list',     NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 用户管理按钮
 INSERT INTO `sys_menu` VALUES (1000, 100, '用户查询', 'F', 1, '0', NULL, NULL, NULL, 'system:user:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
@@ -190,13 +191,20 @@ INSERT INTO `sys_menu` VALUES (1047, 118, '文档修改', 'F', 2, '0', NULL, NUL
 INSERT INTO `sys_menu` VALUES (1048, 118, '文档删除', 'F', 3, '0', NULL, NULL, NULL, 'doc:space:delete',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (1049, 118, '文档分享', 'F', 4, '0', NULL, NULL, NULL, 'doc:space:share',      NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
--- AI大模型按钮
-INSERT INTO `sys_menu` VALUES (1050, 5,   '智能体',   'F', 2, '1', NULL, NULL, NULL, 'ai:chat:use',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1051, 119,  '模型查询', 'F', 1, '1', NULL, NULL, NULL, 'ai:model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1052, 119,  '模型新增', 'F', 2, '1', NULL, NULL, NULL, 'ai:model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1053, 119,  '模型修改', 'F', 3, '1', NULL, NULL, NULL, 'ai:model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1054, 119,  '模型删除', 'F', 4, '1', NULL, NULL, NULL, 'ai:model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1055, 119,  '模型测试', 'F', 5, '1', NULL, NULL, NULL, 'ai:model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+-- 模型管理按钮
+INSERT INTO `sys_menu` VALUES (1050, 119,  '智能体',  'F', 1, '0', NULL, NULL, NULL, 'ai:chat:use',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1051, 119,  '模型查询', 'F', 2, '0', NULL, NULL, NULL, 'ai:model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1052, 119,  '模型新增', 'F', 3, '0', NULL, NULL, NULL, 'ai:model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1053, 119,  '模型修改', 'F', 4, '0', NULL, NULL, NULL, 'ai:model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1054, 119,  '模型删除', 'F', 5, '0', NULL, NULL, NULL, 'ai:model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1055, 119,  '模型测试', 'F', 6, '0', NULL, NULL, NULL, 'ai:model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+
+-- 知识管理按钮
+INSERT INTO `sys_menu` VALUES (1056, 120, '知识检索', 'F', 1, '0', NULL, NULL, NULL, 'ai:knowledge:use', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1057, 120, '文档查询', 'F', 2, '0', NULL, NULL, NULL, 'ai:knowledge:query', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1058, 120, '文档上传', 'F', 3, '0', NULL, NULL, NULL, 'ai:knowledge:add', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1059, 120, '重建索引', 'F', 4, '0', NULL, NULL, NULL, 'ai:knowledge:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1060, 120, '文档删除', 'F', 5, '0', NULL, NULL, NULL, 'ai:knowledge:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 COMMIT;
 
 -- ----------------------------

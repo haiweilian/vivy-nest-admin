@@ -18,12 +18,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { AiModel } from '../src/modules/model/entities/ai-model.entity.js'
 import { ModelModule } from '../src/modules/model/model.module.js'
 import { ModelService } from '../src/modules/model/model.service.js'
+import { testConfig } from './config/config.js'
 import { modelProviderServer } from './helpers/model-provider-server.js'
 
-const postgresUrl = process.env.AI_TEST_PG_URL
-if (postgresUrl && new URL(postgresUrl).pathname !== '/vivy_ai_test') {
-  throw new Error('AI_TEST_PG_URL 必须指向独立的 vivy_ai_test 测试库')
-}
+const postgresUrl = testConfig.postgresUrl
 const allPermissions = [
   'ai:model:list',
   'ai:model:query',

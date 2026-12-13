@@ -13,11 +13,9 @@ import { AppController } from '../src/app.controller.js'
 import { AppService } from '../src/app.service.js'
 import { ModelController } from '../src/modules/model/model.controller.js'
 import { ModelService } from '../src/modules/model/model.service.js'
+import { testConfig } from './config/config.js'
 
-const redisUrl = process.env.AI_TEST_REDIS_URL
-if (redisUrl && new URL(redisUrl).pathname !== '/15') {
-  throw new Error('AI_TEST_REDIS_URL 必须指向独立测试 Redis 的 db 15')
-}
+const redisUrl = testConfig.redisUrl
 const tokens: string[] = []
 
 /** 用 system 的 TokenService 生成真实会话，不创建第二套用户或权限数据。 */

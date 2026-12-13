@@ -20,7 +20,6 @@ export function createMcp(
       ...servers,
       system: {
         ...system,
-        url: process.env.SYSTEM_MCP_URL ?? system.url,
         headers: Object.fromEntries(headers),
       },
     }

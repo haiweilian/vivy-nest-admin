@@ -4,6 +4,7 @@
 # Coverage directory
 coverage
 .vitest
+/vivy-modules/vivy-ai/test/config/config.local.yaml
 
 # Build Generate
 lib
@@ -23,6 +24,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Caches
+**/.cache
 .workbuddy
 .eslintcache
 .stylelintcache

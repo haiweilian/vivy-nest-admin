@@ -17,6 +17,7 @@ import { agentContextSchema } from '../schemas.js'
 import { askUserTool } from '../tools/ask-user.js'
 import { adaptAgentModelHistory, createAgentModel } from './model.js'
 import type { AgentModelConfig } from './model.js'
+import { SYSTEM_PROMPT } from './prompt.js'
 
 /** 需要用户反馈的工具。 */
 export const GATED_TOOLS = new Set<string>(['delete', askUserTool.name])
@@ -43,14 +44,7 @@ export function createChatAgent(
     checkpointer,
     tools,
     contextSchema: agentContextSchema,
-    systemPrompt: [
-      '你是Vivy后台系统的企业助手。默认使用中文和清晰的Markdown。',
-      '帮助用户分析问题、拆解任务、整理方案和撰写内容。复杂任务可规划并使用工作文件，由当前助手直接完成。',
-      '工作文件仅属于当前对话，不是用户电脑上的文件。',
-      '业务查询、外部读取和写入以本轮可用的工具为准。',
-      '没有成功的工具结果时，不能宣称查询了真实业务数据、检索了内部资料或执行了外部操作。',
-      '互不依赖的读取可以在同一轮一起调用；需要用户确认或写入的操作每次只调用一个，等结果返回后再继续。',
-    ].join('\n'),
+    systemPrompt: SYSTEM_PROMPT,
     middleware: [
       // 工作文件保存在会话图状态中，内置技能目录只读。
       createFilesystemMiddleware({

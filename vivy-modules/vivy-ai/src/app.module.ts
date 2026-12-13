@@ -14,6 +14,7 @@ import type { SecurityOptions } from '@vivy-common/security'
 import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
 import { ChatModule } from './modules/chat/chat.module.js'
+import { KnowledgeModule } from './modules/knowledge/knowledge.module.js'
 import { ModelModule } from './modules/model/model.module.js'
 
 @Module({
@@ -59,8 +60,9 @@ import { ModelModule } from './modules/model/model.module.js'
     }),
 
     // modules
-    ModelModule,
     ChatModule,
+    KnowledgeModule,
+    ModelModule,
   ],
   controllers: [AppController],
   providers: [AppService],

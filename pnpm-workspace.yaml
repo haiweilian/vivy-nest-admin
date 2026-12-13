@@ -18,6 +18,9 @@ allowBuilds:
   core-js: false
   core-js-pure: false
   es5-ext: false
+  onnxruntime-node: false
+  protobufjs: false
+  sharp: false
 
 minimumReleaseAgeExclude:
   - '@umijs/ast@4.7.37'

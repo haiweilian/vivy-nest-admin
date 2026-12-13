@@ -18,3 +18,9 @@ datasource:
     database: vivy_ai
     synchronize: true
     autoLoadEntities: true
+
+# Qdrant 配置
+qdrant:
+  defalut:
+    port: 6333
+    host: localhost

@@ -1,34 +1,27 @@
-import { aborted } from 'node:util'
 import { HumanMessage } from '@langchain/core/messages'
 import type { StructuredToolInterface } from '@langchain/core/tools'
-import { Command } from '@langchain/langgraph'
-import type { MCPAdapter, MCPAdapterConfig } from '@langchain/mcp-adapters'
+import { Command, GraphRecursionError } from '@langchain/langgraph'
 import { HttpStatus, Injectable, Logger } from '@nestjs/common'
-import { ConfigService } from '@vivy-common/config'
-import { DateUtils, SecurityContext, ServiceException } from '@vivy-common/core'
+import { DateUtils, ServiceException } from '@vivy-common/core'
 import type { Response } from 'express'
 import { isToolApprovalInterrupt } from 'langchain'
 import { DataSource } from 'typeorm'
 import { ChatCheckpointService } from './chat-checkpoint.service.js'
+import { ChatToolsService } from './chat-tools.service.js'
 import type { PreparedChatRun } from './chat.service.js'
 import { AiChatMessage } from './entities/ai-chat-message.entity.js'
 import { AiChatRun } from './entities/ai-chat-run.entity.js'
 import { AiChatSession } from './entities/ai-chat-session.entity.js'
-import { createMcp, loadMcpTools } from './mcp/index.js'
 import { createChatAgent } from './runtime/agent.js'
-import { collectToolLabels, finishAgentParts } from './runtime/helpers.js'
+import { finishAgentParts } from './runtime/helpers.js'
 import { AgentProtocol } from './runtime/protocol.js'
 import type { AgentPart, AgentRunStatus, AgentStreamEvent } from './schemas.js'
-import { localTools } from './tools/index.js'
 
 // 聊天流保存间隔，单位毫秒
 const CHAT_SAVE_INTERVAL_MS = 750
 
 // 无订阅者时保留运行的时间，单位毫秒
 const CHAT_RESUME_GRACE_MS = 15_000
-
-// 发现 MCP 工具的最长等待时间，单位毫秒
-const MCP_DISCOVERY_TIMEOUT_MS = 5_000
 
 // SSE 响应头，所有订阅连接保持一致
 const SSE_HEADERS = {
@@ -56,8 +49,7 @@ export class ChatStreamService {
   constructor(
     private dataSource: DataSource,
     private checkpoints: ChatCheckpointService,
-    private securityContext: SecurityContext,
-    private config: ConfigService
+    private tools: ChatToolsService
   ) {}
 
   /** 直接中止当前进程中的运行，保留发送连接等待终态 */
@@ -170,29 +162,10 @@ export class ChatStreamService {
       let checkpointId: string | null = null
       let interrupt: NonNullable<AiChatRun['interrupt']> | undefined
       let interruptPart: AgentPart | undefined
-      let mcp: MCPAdapter | undefined
 
       try {
-        // 每次实际执行重新发现工具，连接与本次请求的登录态绑定。
-        const servers = this.config.get<MCPAdapterConfig['servers']>('mcp.servers', {})
-        let mcpTools: StructuredToolInterface[] = []
-        if (Object.keys(servers).length) {
-          mcp = createMcp(servers, this.securityContext.getToken(), ({ serverName }) => {
-            this.logger.warn({ message: 'MCP 服务连接或工具发现失败', serverName })
-          })
-          const deadline = AbortSignal.any([signal, AbortSignal.timeout(MCP_DISCOVERY_TIMEOUT_MS)])
-          const discovered = await Promise.race([loadMcpTools(mcp), aborted(deadline, mcp)])
-          signal.throwIfAborted()
-          if (discovered) {
-            mcpTools = discovered
-          } else {
-            this.logger.warn({ message: 'MCP 工具发现超时', runId: id })
-          }
-        }
-
-        // 汇总本轮工具的展示文案，再执行模型回复并获取检查点和中断信号。
-        const tools = [...localTools, ...mcpTools]
-        protocol.setToolLabels(collectToolLabels(tools))
+        const { tools, labels } = await this.tools.loadTools(id, signal)
+        protocol.setToolLabels(labels)
         const result = await this.stream(prepared, signal, protocol, tools)
         checkpointId = result.checkpointId
         if (result.interrupt) {
@@ -208,7 +181,10 @@ export class ChatStreamService {
         // 模型或框架报错只记类型，不把内部细节暴露给前端。
         else {
           status = 'failed'
-          error = '回复失败，请重试；若持续失败，请检查模型配置与连接'
+          error =
+            cause instanceof GraphRecursionError
+              ? '智能体已达到最大执行步数，请缩小问题范围后重试'
+              : '回复失败，请重试；若持续失败，请检查模型配置与连接'
           this.logger.error({
             message: 'AI运行失败',
             runId: id,
@@ -216,8 +192,7 @@ export class ChatStreamService {
           })
         }
       } finally {
-        // 工具执行期间继续使用发现时的连接，本次执行退出后再关闭。
-        void mcp?.close().catch(() => this.logger.warn({ message: 'MCP 连接关闭失败', runId: id }))
+        this.tools.clearTools(id)
       }
 
       protocol.finish(status)
@@ -374,7 +349,7 @@ export class ChatStreamService {
       },
       context: run.context,
       signal,
-      recursionLimit: 80,
+      recursionLimit: 200,
       durability: 'sync',
     })
 
