@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { ServiceException } from '@vivy-common/core'
+import { ServiceException } from '@vivy/core'
 import { Taskable } from '../utils/taskable.decorator.js'
 
 @Taskable()

@@ -1,1 +1,1 @@
-# @vivy-common/datascope
+# @vivy/datascope

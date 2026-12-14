@@ -37,7 +37,7 @@ export class AppService {
 在需要被记录日志的请求方法上添加 `@Log` 装饰器，使用方法如下：
 
 ```ts{4}
-import { Log, OperType } from '@vivy-common/logger'
+import { Log, OperType } from '@vivy/logger'
 export class UserController {
   @Post('add')
   @Log({ title: '用户管理', operType: OperType.INSERT })
@@ -97,7 +97,7 @@ INSERT INTO `sys_dict_data` VALUES (21, 'sys_oper_type', '测试', '11', 11, '0'
 3. 在 `Controller` 中使用注解。
 
 ```ts{3}
-import { Log, OperType } from '@vivy-common/logger'
+import { Log, OperType } from '@vivy/logger'
 export class TestController {
   @Log({ title: '测试标题', operType: OperType.TEST })
   async test(): Promise<AjaxResult> {}

@@ -1,5 +1,5 @@
-import { BaseStatusEnum, BaseTimeEntity } from '@vivy-common/core'
-import { OperType } from '@vivy-common/logger'
+import { BaseStatusEnum, BaseTimeEntity } from '@vivy/core'
+import { OperType } from '@vivy/logger'
 import { IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 

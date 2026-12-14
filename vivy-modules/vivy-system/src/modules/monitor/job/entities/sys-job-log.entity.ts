@@ -1,4 +1,4 @@
-import { BaseTimeEntity, BaseStatusEnum } from '@vivy-common/core'
+import { BaseTimeEntity, BaseStatusEnum } from '@vivy/core'
 import { IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 

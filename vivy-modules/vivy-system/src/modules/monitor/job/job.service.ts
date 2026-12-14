@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { ModuleRef, Reflector } from '@nestjs/core'
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm'
-import { BaseStatusEnum, ServiceException } from '@vivy-common/core'
+import { BaseStatusEnum, ServiceException } from '@vivy/core'
 import { isNotEmpty } from 'class-validator'
 import { paginate, Pagination } from 'nestjs-typeorm-paginate'
 import { DataSource, In, Like, Repository } from 'typeorm'

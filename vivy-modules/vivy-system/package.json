@@ -1,5 +1,5 @@
 {
-  "name": "vivy-system",
+  "name": "@vivy/system",
   "private": true,
   "type": "module",
   "version": "0.0.1",

@@ -1,4 +1,4 @@
-import { DateTimeTransformer } from '@vivy-common/core'
+import { DateTimeTransformer } from '@vivy/core'
 import { Column, CreateDateColumn, UpdateDateColumn } from 'typeorm'
 
 /**

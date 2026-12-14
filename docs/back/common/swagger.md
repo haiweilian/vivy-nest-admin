@@ -42,7 +42,7 @@ class AjaxResult {
 数据响应装饰器。
 
 ```ts
-import { ApiDataResponse } from '@vivy-common/swagger'
+import { ApiDataResponse } from '@vivy/swagger'
 
 @Controller('user')
 export class UserController {
@@ -64,7 +64,7 @@ export class UserController {
 分页响应装饰器。
 
 ```ts
-import { ApiPaginatedResponse } from '@vivy-common/swagger'
+import { ApiPaginatedResponse } from '@vivy/swagger'
 
 @Controller('user')
 export class UserController {

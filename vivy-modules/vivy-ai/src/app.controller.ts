@@ -1,6 +1,6 @@
 import { Controller, Get } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { Public } from '@vivy-common/security'
+import { Public } from '@vivy/security'
 import { AppService } from './app.service.js'
 
 @ApiTags('首页')

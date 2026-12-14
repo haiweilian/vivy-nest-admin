@@ -8,7 +8,7 @@
 
 ```ts
 import { Injectable } from '@nestjs/common'
-import { RequestContext } from '@vivy-common/core'
+import { RequestContext } from '@vivy/core'
 
 @Injectable()
 export class AppService {
@@ -27,7 +27,7 @@ export class AppService {
 
 ```ts
 import { Injectable } from '@nestjs/common'
-import { SecurityContext } from '@vivy-common/core'
+import { SecurityContext } from '@vivy/core'
 
 @Injectable()
 export class AppService {

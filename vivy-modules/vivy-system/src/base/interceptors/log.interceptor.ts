@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common'
-import { LogInterceptor } from '@vivy-common/logger'
+import { LogInterceptor } from '@vivy/logger'
 import { OperLogService } from '@/modules/monitor/oper-log/oper-log.service.js'
 
 /**

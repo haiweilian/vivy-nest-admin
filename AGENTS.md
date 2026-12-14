@@ -87,24 +87,24 @@
 
 以下命令在仓库根目录执行。
 
-| 任务                          | 命令                                |
+| 任务                          | 命令                                 |
 | ----------------------------- | ----------------------------------- |
-| 安装依赖                      | `pnpm install`                      |
-| 启动本地 MySQL / Redis / PG   | `pnpm docker:base`                  |
-| 构建公共包                    | `pnpm build:common`                 |
-| 后端开发服务                  | `pnpm --filter vivy-system dev`     |
-| AI 服务开发                   | `pnpm --filter vivy-ai dev`         |
-| 前端开发服务                  | `pnpm --filter vivy-react dev`      |
-| 构建系统后端                  | `pnpm --filter vivy-system build`   |
-| 构建 AI 服务                  | `pnpm --filter vivy-ai build`       |
-| 构建前端                      | `pnpm --filter vivy-react build`    |
-| 构建文档                      | `pnpm --filter docs build`          |
-| 构建全部 workspace            | `pnpm build`                        |
-| 单元测试                      | `pnpm test`                         |
-| 测试监听                      | `pnpm test:watch`                   |
-| 测试覆盖率                    | `pnpm test:cov`                     |
-| HTTP / E2E 测试               | `pnpm test:e2e`                     |
-| 测试类型检查                  | `pnpm test:typecheck`               |
+| 安装依赖                      | `pnpm install`                       |
+| 启动本地 MySQL / Redis / PG   | `pnpm docker:base`                   |
+| 构建公共包                    | `pnpm build:common`                  |
+| 后端开发服务                  | `pnpm --filter @vivy/system dev`      |
+| AI 服务开发                   | `pnpm --filter @vivy/ai dev`          |
+| 前端开发服务                  | `pnpm --filter @vivy/react dev`       |
+| 构建系统后端                  | `pnpm --filter @vivy/system build`    |
+| 构建 AI 服务                  | `pnpm --filter @vivy/ai build`        |
+| 构建前端                      | `pnpm --filter @vivy/react build`     |
+| 构建文档                      | `pnpm --filter docs build`           |
+| 构建全部 workspace            | `pnpm build`                         |
+| 单元测试                      | `pnpm test`                          |
+| 测试监听                      | `pnpm test:watch`                    |
+| 测试覆盖率                    | `pnpm test:cov`                      |
+| HTTP / E2E 测试               | `pnpm test:e2e`                      |
+| 测试类型检查                  | `pnpm test:typecheck`                |
 
 首次运行应用及修改公共包后，先执行 `pnpm build:common`。开发服务默认端口为系统后端 `9200`、AI 服务 `9201`、前端 `8000`；环境准备见 [本地开发文档](docs/development.md)。
 

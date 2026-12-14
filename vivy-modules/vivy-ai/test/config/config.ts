@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url'
-import { ConfigLoader } from '@vivy-common/config'
+import { ConfigLoader } from '@vivy/config'
 
 const file = fileURLToPath(new URL('./config.local.yaml', import.meta.url))
 export const testConfig: { postgresUrl?: string; redisUrl?: string; qdrantUrl?: string } = new ConfigLoader({

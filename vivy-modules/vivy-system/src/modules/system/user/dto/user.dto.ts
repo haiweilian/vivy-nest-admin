@@ -1,5 +1,5 @@
 import { OmitType } from '@nestjs/mapped-types'
-import { PaginateDto } from '@vivy-common/core'
+import { PaginateDto } from '@vivy/core'
 import { Allow, IsArray, IsOptional } from 'class-validator'
 import { SysUser } from '../entities/sys-user.entity.js'
 

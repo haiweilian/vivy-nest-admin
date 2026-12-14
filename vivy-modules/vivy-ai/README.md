@@ -10,7 +10,7 @@ AI 业务独立服务，默认端口 `9201`，业务数据存储在 PostgreSQL�
 
 ## 命令
 
-| 任务 | 命令                          |
-| ---- | ----------------------------- |
-| 开发 | `pnpm --filter vivy-ai dev`   |
-| 构建 | `pnpm --filter vivy-ai build` |
+| 任务 | 命令                           |
+| ---- | ------------------------------ |
+| 开发 | `pnpm --filter @vivy/ai dev`   |
+| 构建 | `pnpm --filter @vivy/ai build` |

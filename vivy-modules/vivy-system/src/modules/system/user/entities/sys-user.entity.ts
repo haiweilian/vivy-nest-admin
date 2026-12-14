@@ -1,5 +1,5 @@
-import { BaseBusinessEntity, BaseStatusEnum } from '@vivy-common/core'
-import { ExcelSheet, ExcelColumn } from '@vivy-common/excel'
+import { BaseBusinessEntity, BaseStatusEnum } from '@vivy/core'
+import { ExcelSheet, ExcelColumn } from '@vivy/excel'
 import { IsEmail, IsEnum, IsIn, IsInt, IsMobilePhone, IsNotEmpty, IsOptional, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 

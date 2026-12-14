@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { BaseStatusEnum, ServiceException } from '@vivy-common/core'
+import { BaseStatusEnum, ServiceException } from '@vivy/core'
 import { nanoid } from 'nanoid'
 import { paginate } from 'nestjs-typeorm-paginate'
 import type { Pagination } from 'nestjs-typeorm-paginate'

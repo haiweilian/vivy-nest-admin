@@ -6,7 +6,7 @@ import {
   NotPermissionException,
   NotRoleException,
   SecurityContext,
-} from '@vivy-common/core'
+} from '@vivy/core'
 import { Logical } from '../enums/logical.enum.js'
 import { RequireMetadata } from '../interfaces/require-metadata.interface.js'
 

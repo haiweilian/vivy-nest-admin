@@ -9,7 +9,7 @@
 ## 安装
 
 ```bash
-pnpm install --save @vivy-common/config
+pnpm install --save @vivy/config
 ```
 
 ## 开始
@@ -22,7 +22,7 @@ pnpm install --save @vivy-common/config
 // app.module.ts
 import * as path from 'path'
 import { Module } from '@nestjs/common'
-import { ConfigModule } from '@vivy-common/config'
+import { ConfigModule } from '@vivy/config'
 
 @Module({
   imports: [
@@ -74,7 +74,7 @@ server:
 
 ```ts
 import { Injectable, OnModuleInit } from '@nestjs/common'
-import { ConfigService } from '@vivy-common/config'
+import { ConfigService } from '@vivy/config'
 
 @Injectable()
 export class AppService implements OnModuleInit {

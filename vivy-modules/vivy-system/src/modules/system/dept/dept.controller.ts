@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Post, Put } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { AjaxResult, SecurityContext } from '@vivy-common/core'
-import { Log, OperType } from '@vivy-common/logger'
-import { RequirePermissions } from '@vivy-common/security'
+import { AjaxResult, SecurityContext } from '@vivy/core'
+import { Log, OperType } from '@vivy/logger'
+import { RequirePermissions } from '@vivy/security'
 import { DeptService } from './dept.service.js'
 import { CreateDeptDto, UpdateDeptDto } from './dto/dept.dto.js'
 

@@ -16,7 +16,7 @@
 在字段上添加 `@Sensitive` 脱敏装饰器。
 
 ```ts{4}
-import { Sensitive, DesensitizedUtils } from '@vivy-common/core'
+import { Sensitive, DesensitizedUtils } from '@vivy/core'
 
 export class UserEntity {
   @Sensitive(DesensitizedUtils.phone)
@@ -28,7 +28,7 @@ export class UserEntity {
 
 ```ts{8}
 import { ClassSerializerInterceptor, UseInterceptors } from '@nestjs/common'
-import { AjaxResult } from '@vivy-common/core'
+import { AjaxResult } from '@vivy/core'
 import { UserEntity } from './entities/user.entity'
 
 @Controller()
@@ -59,7 +59,7 @@ export class UserController {
 
 ```ts{14}
 import { ClassSerializerInterceptor, UseInterceptors } from '@nestjs/common'
-import { AjaxResult } from '@vivy-common/core'
+import { AjaxResult } from '@vivy/core'
 import { plainToInstance } from 'class-transformer'
 import { UserEntity } from './entities/user.entity'
 

@@ -1,5 +1,5 @@
 import { OmitType } from '@nestjs/mapped-types'
-import { PaginateDto } from '@vivy-common/core'
+import { PaginateDto } from '@vivy/core'
 import { Allow, IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Length, MaxLength, Min } from 'class-validator'
 import { DocSpace } from '../entities/doc-space.entity.js'
 import { DocSpaceShareAccessEnum } from '../space.constants.js'

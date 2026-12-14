@@ -8,9 +8,9 @@ import {
   SecurityContext,
   ObjectUtils,
   SysLoginUser,
-} from '@vivy-common/core'
-import { DataScope, DataScopeService } from '@vivy-common/datascope'
-import { ExcelService } from '@vivy-common/excel'
+} from '@vivy/core'
+import { DataScope, DataScopeService } from '@vivy/datascope'
+import { ExcelService } from '@vivy/excel'
 import { isNotEmpty, isEmpty, isArray } from 'class-validator'
 import { paginate, Pagination } from 'nestjs-typeorm-paginate'
 import { DataSource, In, Like, Repository } from 'typeorm'

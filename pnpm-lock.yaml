@@ -37,28 +37,28 @@ importers:
       '@nestjs/typeorm':
         specifier: ^12.0.3
         version: 12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(ioredis@6.1.1(supports-color@8.1.1))(mysql2@3.26.5(@types/node@24.19.2))(pg@8.23.1)(supports-color@8.1.1))
-      '@vivy-common/config':
+      '@vivy/config':
         specifier: workspace:*
         version: link:vivy-common/vivy-plugin-config
-      '@vivy-common/core':
+      '@vivy/core':
         specifier: workspace:*
         version: link:vivy-common/vivy-common-core
-      '@vivy-common/datascope':
+      '@vivy/datascope':
         specifier: workspace:^
         version: link:vivy-common/vivy-common-datascope
-      '@vivy-common/excel':
+      '@vivy/excel':
         specifier: workspace:*
         version: link:vivy-common/vivy-common-excel
-      '@vivy-common/logger':
+      '@vivy/logger':
         specifier: workspace:*
         version: link:vivy-common/vivy-common-logger
-      '@vivy-common/mybatis':
+      '@vivy/mybatis':
         specifier: workspace:*
         version: link:vivy-common/vivy-plugin-mybatis
-      '@vivy-common/security':
+      '@vivy/security':
         specifier: workspace:*
         version: link:vivy-common/vivy-common-security
-      '@vivy-common/swagger':
+      '@vivy/swagger':
         specifier: workspace:*
         version: link:vivy-common/vivy-common-swagger
       bull:

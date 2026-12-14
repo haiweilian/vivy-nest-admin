@@ -1,4 +1,4 @@
-import { BaseStatusEnum } from '@vivy-common/core'
+import { BaseStatusEnum } from '@vivy/core'
 import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUrl, Matches, MaxLength } from 'class-validator'
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm'
 import { BaseBusinessPostgresEntity } from '../../../base/entities/base-business-postgres.entity.js'

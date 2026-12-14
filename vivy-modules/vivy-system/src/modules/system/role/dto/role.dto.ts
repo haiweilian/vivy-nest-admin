@@ -1,6 +1,6 @@
 import { OmitType } from '@nestjs/mapped-types'
-import { PaginateDto } from '@vivy-common/core'
-import { DataScopeType } from '@vivy-common/datascope'
+import { PaginateDto } from '@vivy/core'
+import { DataScopeType } from '@vivy/datascope'
 import { Allow, IsArray, IsEnum, IsOptional } from 'class-validator'
 import { SysRole } from '../entities/sys-role.entity.js'
 

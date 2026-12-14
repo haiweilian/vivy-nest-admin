@@ -9,7 +9,7 @@
 ## 安装
 
 ```bash
-pnpm install --save @vivy-common/mybatis
+pnpm install --save @vivy/mybatis
 ```
 
 ## 开始
@@ -21,7 +21,7 @@ pnpm install --save @vivy-common/mybatis
 ```ts
 // app.module.ts
 import { Module } from '@nestjs/common'
-import { MybatisModule } from '@vivy-common/mybatis'
+import { MybatisModule } from '@vivy/mybatis'
 
 @Module({
   imports: [
@@ -73,7 +73,7 @@ export class AppModule {}
 ```ts
 import { Injectable } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
-import { MybatisService } from '@vivy-common/mybatis'
+import { MybatisService } from '@vivy/mybatis'
 import { DataSource } from 'typeorm'
 
 @Injectable()

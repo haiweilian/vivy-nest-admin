@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { MulterModule } from '@nestjs/platform-express'
 import { TypeOrmModule } from '@nestjs/typeorm'
-import { ConfigService } from '@vivy-common/config'
+import { ConfigService } from '@vivy/config'
 
 import { SysFile } from './file/entities/sys-file.entity.js'
 import { FileController } from './file/file.controller.js'

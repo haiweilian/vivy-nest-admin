@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseArrayPipe, Post, Put, Query, StreamableFile } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { AjaxResult } from '@vivy-common/core'
-import { Log, OperType } from '@vivy-common/logger'
+import { AjaxResult } from '@vivy/core'
+import { Log, OperType } from '@vivy/logger'
 import { ListGenDto, UpdateGenDto } from './dto/gen.dto.js'
 import { GenService } from './gen.service.js'
 

@@ -1,6 +1,6 @@
 import { PostgresSaver } from '@langchain/langgraph-checkpoint-postgres'
 import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common'
-import { ConfigService } from '@vivy-common/config'
+import { ConfigService } from '@vivy/config'
 import pg from 'pg'
 
 interface DatasourceOptions {

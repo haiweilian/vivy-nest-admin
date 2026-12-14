@@ -1,6 +1,6 @@
 import { MCPAdapter } from '@langchain/mcp-adapters'
 import type { MCPAdapterConfig } from '@langchain/mcp-adapters'
-import { TokenConstants } from '@vivy-common/core'
+import { TokenConstants } from '@vivy/core'
 import { tool } from 'langchain'
 import * as z from 'zod'
 

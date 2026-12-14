@@ -1,4 +1,4 @@
-import { BaseTimeEntity } from '@vivy-common/core'
+import { BaseTimeEntity } from '@vivy/core'
 import { Column, Entity } from 'typeorm'
 
 /**

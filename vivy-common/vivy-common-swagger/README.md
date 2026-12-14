@@ -1,1 +1,1 @@
-# @vivy-common/swagger
+# @vivy/swagger

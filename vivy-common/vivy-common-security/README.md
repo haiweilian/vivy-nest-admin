@@ -1,1 +1,1 @@
-# @vivy-common/security
+# @vivy/security

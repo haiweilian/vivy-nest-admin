@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { CacheConstants, DateUtils, SysLoginUser } from '@vivy-common/core'
-import { TokenService } from '@vivy-common/security'
+import { CacheConstants, DateUtils, SysLoginUser } from '@vivy/core'
+import { TokenService } from '@vivy/security'
 import { ListOnlineUserDto } from './dto/online-user.dto.js'
 import { OnlineUserVo } from './vo/online-user.vo.js'
 

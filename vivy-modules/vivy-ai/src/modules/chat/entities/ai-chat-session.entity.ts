@@ -1,4 +1,4 @@
-import { DateTimeTransformer } from '@vivy-common/core'
+import { DateTimeTransformer } from '@vivy/core'
 import { IsBoolean, IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator'
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm'
 import { BaseTimePostgresEntity } from '../../../base/entities/base-time-postgres.entity.js'

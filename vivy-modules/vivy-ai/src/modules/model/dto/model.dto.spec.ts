@@ -1,6 +1,6 @@
 import type { Type } from '@nestjs/common'
-import { ValidatorException } from '@vivy-common/core'
-import { ValidationPipe } from '@vivy-common/core/lib/pipes/validation.pipe.js'
+import { ValidatorException } from '@vivy/core'
+import { ValidationPipe } from '@vivy/core/lib/pipes/validation.pipe.js'
 import { describe, expect, it } from 'vitest'
 import { CreateModelDto, ListModelDto, UpdateModelDto } from './model.dto.js'
 

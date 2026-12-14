@@ -1,4 +1,4 @@
-import { BaseStatusEnum, BaseBusinessEntity } from '@vivy-common/core'
+import { BaseStatusEnum, BaseBusinessEntity } from '@vivy/core'
 import { IsEnum, IsIn, IsInt, IsNotEmpty, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 

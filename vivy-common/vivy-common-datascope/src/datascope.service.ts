@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { SecurityContext, IdentityUtils, SysLoginUser } from '@vivy-common/core'
+import { SecurityContext, IdentityUtils, SysLoginUser } from '@vivy/core'
 import { DATA_SCOPE_METADATA } from './datascope.constants.js'
 import { DataScopeType } from './datascope.enum.js'
 import { TableAlias } from './datascope.interface.js'

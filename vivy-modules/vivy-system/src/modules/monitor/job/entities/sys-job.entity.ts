@@ -1,4 +1,4 @@
-import { BaseBusinessEntity, BaseStatusEnum } from '@vivy-common/core'
+import { BaseBusinessEntity, BaseStatusEnum } from '@vivy/core'
 import {
   IsEnum,
   IsInt,

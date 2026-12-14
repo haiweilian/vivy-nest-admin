@@ -1,5 +1,5 @@
 {
-  "name": "vivy-template",
+  "name": "@vivy/template",
   "private": true,
   "type": "module",
   "version": "0.0.1",

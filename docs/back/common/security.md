@@ -11,7 +11,7 @@
 公开：不需要认证就能进入该方法。
 
 ```ts
-import { Public } from '@vivy-common/security'
+import { Public } from '@vivy/security'
 
 export class AppController {
   @Public()
@@ -24,7 +24,7 @@ export class AppController {
 角色认证：必须具有指定角色标识才能进入该方法。
 
 ```ts
-import { Logical, RequireRoles } from '@vivy-common/security'
+import { Logical, RequireRoles } from '@vivy/security'
 
 export class AppController {
   // 必须拥有 admin 角色才可访问
@@ -46,7 +46,7 @@ export class AppController {
 权限认证：必须具有指定权限才能进入该方法。
 
 ```ts
-import { Logical, RequirePermissions } from '@vivy-common/security'
+import { Logical, RequirePermissions } from '@vivy/security'
 
 export class AppController {
   // 必须拥有 system:user:add 权限才可访问
@@ -68,7 +68,7 @@ export class AppController {
 如果需要在业务逻辑中验证权限可以使用 [权限验证工具类](https://github.com/haiweilian/vivy-nest-admin/blob/main/vivy-common/vivy-common-security/src/services/auth.service.ts) 提供的函数。
 
 ```ts
-import { AuthService } from '@vivy-common/security'
+import { AuthService } from '@vivy/security'
 
 export class AppController {
   constructor(private authService: AuthService) {}

@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common'
-import { AjaxResult, PaginateDto } from '@vivy-common/core'
-import { Log, OperType } from '@vivy-common/logger'
-import { RequirePermissions } from '@vivy-common/security'
+import { AjaxResult, PaginateDto } from '@vivy/core'
+import { Log, OperType } from '@vivy/logger'
+import { RequirePermissions } from '@vivy/security'
 import { AddKnowledgeDocumentDto, ListKnowledgeDocumentDto, SearchKnowledgeDto } from './dto/knowledge.dto.js'
 import { KnowledgeService } from './knowledge.service.js'
 

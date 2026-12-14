@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto'
 import { Injectable } from '@nestjs/common'
 import { InjectRedis } from '@nestjs-modules/ioredis'
-import { SysLoginUser, ServiceException, PasswordUtils, BaseIsEnum, UserStatusEnum } from '@vivy-common/core'
+import { SysLoginUser, ServiceException, PasswordUtils, BaseIsEnum, UserStatusEnum } from '@vivy/core'
 import { isEmpty } from 'class-validator'
 import { Redis } from 'ioredis'
 import svgCaptcha from 'svg-captcha'

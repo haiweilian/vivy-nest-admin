@@ -1,5 +1,5 @@
 import { PickType } from '@nestjs/mapped-types'
-import { PaginateDto } from '@vivy-common/core'
+import { PaginateDto } from '@vivy/core'
 import { IsOptional, IsString, Matches, MaxLength } from 'class-validator'
 import { AiKnowledgeDocument } from '../entities/ai-knowledge-document.entity.js'
 

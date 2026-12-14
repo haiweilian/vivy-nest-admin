@@ -1,5 +1,5 @@
-import { BaseBusinessEntity, BaseStatusEnum } from '@vivy-common/core'
-import { DataScopeType } from '@vivy-common/datascope'
+import { BaseBusinessEntity, BaseStatusEnum } from '@vivy/core'
+import { DataScopeType } from '@vivy/datascope'
 import { IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 

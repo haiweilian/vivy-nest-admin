@@ -1,7 +1,7 @@
 import { Controller, Get, Param, Req } from '@nestjs/common'
 import { ApiTags } from '@nestjs/swagger'
-import { AjaxResult } from '@vivy-common/core'
-import { Public } from '@vivy-common/security'
+import { AjaxResult } from '@vivy/core'
+import { Public } from '@vivy/security'
 import type { Request } from 'express'
 import { SpaceService } from './space.service.js'
 

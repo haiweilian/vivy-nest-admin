@@ -1,4 +1,4 @@
-import { BaseBusinessEntity, BaseStatusEnum } from '@vivy-common/core'
+import { BaseBusinessEntity, BaseStatusEnum } from '@vivy/core'
 import { IsEnum, IsOptional, IsString, Length } from 'class-validator'
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm'
 import { DocSpaceShareAccessEnum } from '../space.constants.js'

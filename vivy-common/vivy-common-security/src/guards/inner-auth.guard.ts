@@ -1,6 +1,6 @@
 import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
-import { SecurityConstants, NotInnerException } from '@vivy-common/core'
+import { SecurityConstants, NotInnerException } from '@vivy/core'
 import { Express } from 'express'
 import { INNER_AUTH_METADATA } from '../security.constants.js'
 

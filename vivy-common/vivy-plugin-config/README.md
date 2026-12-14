@@ -1,1 +1,1 @@
-# @vivy-common/config
+# @vivy/config

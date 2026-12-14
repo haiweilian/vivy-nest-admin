@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { DateUtils, ServiceException } from '@vivy-common/core'
+import { DateUtils, ServiceException } from '@vivy/core'
 import type { ToolApprovalDecision } from 'langchain'
 import { nanoid } from 'nanoid'
 import { paginate } from 'nestjs-typeorm-paginate'

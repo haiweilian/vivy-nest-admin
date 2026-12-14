@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { AjaxResult } from '@vivy-common/core'
-import { Log, OperType } from '@vivy-common/logger'
-import { RequirePermissions } from '@vivy-common/security'
+import { AjaxResult } from '@vivy/core'
+import { Log, OperType } from '@vivy/logger'
+import { RequirePermissions } from '@vivy/security'
 import { ListJobLogDto, CreateJobLogDto } from './dto/job-log.dto.js'
 import { JobLogService } from './job-log.service.js'
 

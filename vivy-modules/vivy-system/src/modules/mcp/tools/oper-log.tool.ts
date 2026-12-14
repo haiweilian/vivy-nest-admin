@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common'
 import { Tool } from '@nestjs/mcp'
-import { BaseStatusEnum } from '@vivy-common/core'
-import { OperType } from '@vivy-common/logger'
-import { RequirePermissions } from '@vivy-common/security'
+import { BaseStatusEnum } from '@vivy/core'
+import { OperType } from '@vivy/logger'
+import { RequirePermissions } from '@vivy/security'
 import * as z from 'zod'
 import { OperLogService } from '../../monitor/oper-log/oper-log.service.js'
 

@@ -1,5 +1,5 @@
 import { OmitType, PartialType, PickType } from '@nestjs/mapped-types'
-import { PaginateDto } from '@vivy-common/core'
+import { PaginateDto } from '@vivy/core'
 import { Allow, IsEnum } from 'class-validator'
 import { AiModel } from '../entities/ai-model.entity.js'
 import { ModelTestMode } from '../model.types.js'

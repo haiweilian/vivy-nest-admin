@@ -1,1 +1,1 @@
-# @vivy-common/core
+# @vivy/core

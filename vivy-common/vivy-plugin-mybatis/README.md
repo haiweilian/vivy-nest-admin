@@ -1,1 +1,1 @@
-# @vivy-common/mybatis
+# @vivy/mybatis

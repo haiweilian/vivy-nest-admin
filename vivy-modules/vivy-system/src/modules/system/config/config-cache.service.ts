@@ -1,7 +1,7 @@
 import { Injectable, OnModuleInit } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { InjectRedis } from '@nestjs-modules/ioredis'
-import { BaseStatusEnum } from '@vivy-common/core'
+import { BaseStatusEnum } from '@vivy/core'
 import { Redis } from 'ioredis'
 import { Repository } from 'typeorm'
 import { SYS_CONFIG_KEY } from '@/base/constants/cache.constants.js'

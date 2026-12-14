@@ -1,7 +1,7 @@
 import { Injectable, ValidationPipe } from '@nestjs/common'
 import type { PipeTransform } from '@nestjs/common'
 import { PickType } from '@nestjs/mapped-types'
-import { PaginateDto, ServiceException } from '@vivy-common/core'
+import { PaginateDto, ServiceException } from '@vivy/core'
 import { Type } from 'class-transformer'
 import {
   ArrayNotEmpty,

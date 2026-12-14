@@ -1,5 +1,5 @@
 {
-  "name": "vivy-ai",
+  "name": "@vivy/ai",
   "private": true,
   "type": "module",
   "version": "0.0.1",

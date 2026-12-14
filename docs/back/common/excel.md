@@ -107,7 +107,7 @@ export interface ExcelColumnOption extends Partial<Column> {
 在需要导入导出的实体上添加装饰器。
 
 ```ts
-import { ExcelColumn, ExcelSheet } from '@vivy-common/excel'
+import { ExcelColumn, ExcelSheet } from '@vivy/excel'
 
 @ExcelSheet({
   name: '用户信息',
@@ -192,7 +192,7 @@ exportUserList().then(({ data }) => {
 ```ts
 import { Controller, Get, Post, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
-import { ExcelService } from '@vivy-common/excel'
+import { ExcelService } from '@vivy/excel'
 import { SysUser } from './entities/sys-user.entity'
 import { UserService } from './user.service'
 
@@ -257,7 +257,7 @@ async function handleSubmit(values: { files: UploadFile[] }) {
 ```ts
 import { Controller, Get, Post, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor } from '@nestjs/platform-express'
-import { ExcelService } from '@vivy-common/excel'
+import { ExcelService } from '@vivy/excel'
 import { SysUser } from './entities/sys-user.entity'
 import { UserService } from './user.service'
 

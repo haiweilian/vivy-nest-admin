@@ -42,7 +42,7 @@ class SysUser {
 与 `Matches` 相反，检查字符串与正则不匹配。
 
 ```ts
-import { NotMatches } from '@vivy-common/core'
+import { NotMatches } from '@vivy/core'
 
 class SysTest {
   @NotMatches(/[,-]/, { each: true, message: '标签名称不能包含 ,- 字符' })

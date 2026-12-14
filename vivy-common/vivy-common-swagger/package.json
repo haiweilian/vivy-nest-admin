@@ -1,5 +1,5 @@
 {
-  "name": "@vivy-common/swagger",
+  "name": "@vivy/swagger",
   "type": "module",
   "version": "0.0.1",
   "license": "MIT",

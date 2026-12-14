@@ -7,7 +7,7 @@
 获取当前登录的用户信息。
 
 ```ts
-import { User, type SysLoginUser, type SysUser } from '@vivy-common/core'
+import { User, type SysLoginUser, type SysUser } from '@vivy/core'
 
 export class AppController {
   getHello(@User() loginUser: SysLoginUser, @User('sysUser') userInfo: SysUser) {}
@@ -19,7 +19,7 @@ export class AppController {
 获取当前登录的用户标识。
 
 ```ts
-import { UserId } from '@vivy-common/core'
+import { UserId } from '@vivy/core'
 
 export class AppController {
   getHello(@UserId() userId: number) {}
@@ -31,7 +31,7 @@ export class AppController {
 获取当前登录的用户名称。
 
 ```ts
-import { UserName } from '@vivy-common/core'
+import { UserName } from '@vivy/core'
 
 export class AppController {
   getHello(@UserName() userName: string) {}
@@ -45,7 +45,7 @@ export class AppController {
 ### @RepeatSubmit()
 
 ```ts
-import { RepeatSubmit } from '@vivy-common/core'
+import { RepeatSubmit } from '@vivy/core'
 
 export class UserController {
   @Post('add')

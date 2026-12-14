@@ -71,7 +71,7 @@ where u.dept_id in(
 > 你需要往下层传递 sql 语句，并且包含数据权限的接口都要添加。
 
 ```ts{4}
-import { DataScope, DataScopeSql } from '@vivy-common/datascope'
+import { DataScope, DataScopeSql } from '@vivy/datascope'
 export class UserController {
   @DataScope({ deptAlias: 'd', userAlias: 'u' })
   async list(@DataScopeSql() dsSql: string) {
@@ -99,7 +99,7 @@ export class UserService {
 > 它从 [异步上下文](./context.md) 中获取用户信息，你可以随意调用包含数据权限的方法而无需传递参数。
 
 ```ts{5,9}
-import { DataScope, DataScopeService } from '@vivy-common/datascope'
+import { DataScope, DataScopeService } from '@vivy/datascope'
 export class UserService {
   @DataScope({ deptAlias: 'd', userAlias: 'u' })
   async list() {
@@ -118,7 +118,7 @@ export class UserService {
 同 `Service` 层使用方法。`Mapper` 层是由 [Mybatis](../plugin/mapper.md) 插件提供的。
 
 ```ts{5}
-import { DataScope, DataScopeService } from '@vivy-common/datascope'
+import { DataScope, DataScopeService } from '@vivy/datascope'
 export class UserMapper {
   @DataScope({ deptAlias: 'd', userAlias: 'u' })
   async list() {

@@ -1,5 +1,5 @@
 import type { ProtocolEvent } from '@langchain/langgraph/stream'
-import { DateUtils } from '@vivy-common/core'
+import { DateUtils } from '@vivy/core'
 import type { ToolApprovalRequest } from 'langchain'
 import { nanoid } from 'nanoid'
 import type { AgentPart, AgentRunStatus, AgentStreamEvent } from '../schemas.js'

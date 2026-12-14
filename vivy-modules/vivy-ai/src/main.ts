@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core'
 import type { NestExpressApplication } from '@nestjs/platform-express'
-import { ConfigService } from '@vivy-common/config'
-import { NestLogger } from '@vivy-common/logger'
-import { SwaggerService } from '@vivy-common/swagger'
+import { ConfigService } from '@vivy/config'
+import { NestLogger } from '@vivy/logger'
+import { SwaggerService } from '@vivy/swagger'
 import { AppModule } from './app.module.js'
 
 async function bootstrap() {

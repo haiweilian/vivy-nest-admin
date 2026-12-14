@@ -7,8 +7,8 @@ import {
   IdentityUtils,
   ObjectUtils,
   SecurityContext,
-} from '@vivy-common/core'
-import { DataScope, DataScopeService } from '@vivy-common/datascope'
+} from '@vivy/core'
+import { DataScope, DataScopeService } from '@vivy/datascope'
 import { isNotEmpty, isEmpty, isArray } from 'class-validator'
 import { paginate, Pagination } from 'nestjs-typeorm-paginate'
 import { DataSource, In, Like, Not, Repository } from 'typeorm'

@@ -1,4 +1,4 @@
-import { BaseBusinessEntity, BaseIsEnum } from '@vivy-common/core'
+import { BaseBusinessEntity, BaseIsEnum } from '@vivy/core'
 import { IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn, ManyToOne, JoinColumn } from 'typeorm'
 import { GenTable } from './gen-table.entity.js'

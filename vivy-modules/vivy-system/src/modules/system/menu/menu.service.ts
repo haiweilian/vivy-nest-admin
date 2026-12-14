@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { TreeUtils, BaseStatusEnum, IdentityUtils } from '@vivy-common/core'
+import { TreeUtils, BaseStatusEnum, IdentityUtils } from '@vivy/core'
 import { Repository } from 'typeorm'
 import { SysRoleMenu } from '@/modules/system/role/entities/sys-role-menu.entity.js'
 import { CreateMenuDto, UpdateMenuDto } from './dto/menu.dto.js'

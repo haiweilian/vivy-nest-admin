@@ -1,4 +1,4 @@
-import { DateUtils } from '@vivy-common/core'
+import { DateUtils } from '@vivy/core'
 import * as z from 'zod'
 import type { AgentPart, AgentRunStatus } from '../schemas.js'
 

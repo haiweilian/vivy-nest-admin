@@ -1,4 +1,4 @@
-import { BaseStatusEnum, BaseTimeEntity } from '@vivy-common/core'
+import { BaseStatusEnum, BaseTimeEntity } from '@vivy/core'
 import { IsEnum, IsInt, IsNotEmpty, IsOptional, MaxLength } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 import { LoginType } from '../../../../base/enums/login-type.enum.js'

@@ -1,1 +1,1 @@
-# @vivy-common/logger
+# @vivy/logger

@@ -1,8 +1,8 @@
 import { Controller, Delete, Get, Param } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { AjaxResult } from '@vivy-common/core'
-import { Log, OperType } from '@vivy-common/logger'
-import { RequirePermissions } from '@vivy-common/security'
+import { AjaxResult } from '@vivy/core'
+import { Log, OperType } from '@vivy/logger'
+import { RequirePermissions } from '@vivy/security'
 import { CacheService } from './cache.service.js'
 
 /**

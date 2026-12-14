@@ -1,5 +1,5 @@
 {
-  "name": "@vivy-common/excel",
+  "name": "@vivy/excel",
   "type": "module",
   "version": "0.0.1",
   "license": "MIT",

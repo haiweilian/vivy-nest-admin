@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
-import { MybatisService } from '@vivy-common/mybatis'
+import { MybatisService } from '@vivy/mybatis'
 import { DataSource } from 'typeorm'
 import { GenTableColumn } from './entities/gen-table-column.entity.js'
 import { GenTable } from './entities/gen-table.entity.js'

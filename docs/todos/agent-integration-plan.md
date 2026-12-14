@@ -479,16 +479,16 @@ ModelService.find() 是服务端连接读取入口，本身不检查启用状态
 
 ```sh
 pnpm build:common
-pnpm --filter vivy-ai build
-pnpm --filter vivy-react build
-pnpm --filter vivy-react exec tsc --noEmit
+pnpm --filter @vivy/ai build
+pnpm --filter @vivy/react build
+pnpm --filter @vivy/react exec tsc --noEmit
 pnpm test
 pnpm test:typecheck
 pnpm exec vitest run --config vitest.config.e2e.ts
 pnpm --filter docs build
 ```
 
-系统应用发生菜单/业务接口改动时，同时检查 `pnpm --filter vivy-system build`。AI E2E 在 `vivy-modules/vivy-ai/test/config/config.local.yaml` 中配置连接，`postgresUrl` 必须指向独立 `vivy_ai_test`，共享认证的 `redisUrl` 必须指向隔离测试 Redis db 15；未设置时相关测试会 skip，不能据此声称集成通过。测试数据、schema 和 Redis 会话的清理只作用于测试环境。
+系统应用发生菜单/业务接口改动时，同时检查 `pnpm --filter @vivy/system build`。AI E2E 在 `vivy-modules/vivy-ai/test/config/config.local.yaml` 中配置连接，`postgresUrl` 必须指向独立 `vivy_ai_test`，共享认证的 `redisUrl` 必须指向隔离测试 Redis db 15；未设置时相关测试会 skip，不能据此声称集成通过。测试数据、schema 和 Redis 会话的清理只作用于测试环境。
 
 ## 参考实现与迁移差异
 

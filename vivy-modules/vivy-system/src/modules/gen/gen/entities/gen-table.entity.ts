@@ -1,4 +1,4 @@
-import { BaseBusinessEntity } from '@vivy-common/core'
+import { BaseBusinessEntity } from '@vivy/core'
 import { Type } from 'class-transformer'
 import { ArrayNotEmpty, IsInt, IsNotEmpty, IsOptional, MaxLength, ValidateNested } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn, OneToMany } from 'typeorm'

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { PasswordUtils, ServiceException } from '@vivy-common/core'
-import { TokenService } from '@vivy-common/security'
+import { PasswordUtils, ServiceException } from '@vivy/core'
+import { TokenService } from '@vivy/security'
 import { DeptService } from '@/modules/system/dept/dept.service.js'
 import { PostService } from '@/modules/system/post/post.service.js'
 import { RoleService } from '@/modules/system/role/role.service.js'

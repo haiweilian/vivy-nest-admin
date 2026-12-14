@@ -7,7 +7,7 @@ import {
   SecurityContext,
   SysLoginUser,
   UserConstants,
-} from '@vivy-common/core'
+} from '@vivy/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Logical } from '../enums/logical.enum.js'
 import { AuthService } from './auth.service.js'

@@ -1,4 +1,4 @@
-import { BaseStatusEnum, BaseTimeEntity } from '@vivy-common/core'
+import { BaseStatusEnum, BaseTimeEntity } from '@vivy/core'
 import { OperType } from '../../enums/oper-type.enum.js'
 
 export class OperLogDto extends BaseTimeEntity {

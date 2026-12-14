@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { QdrantClient } from '@qdrant/js-client-rest'
 import type { QdrantClientParams } from '@qdrant/js-client-rest'
-import { ConfigService } from '@vivy-common/config'
+import { ConfigService } from '@vivy/config'
 
 const COLLECTION = 'ai_knowledge_bge_large_zh_v15'
 

@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, ParseArrayPipe, Post, Put, Query } from '@nestjs/common'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { AjaxResult, SecurityContext } from '@vivy-common/core'
-import { Log, OperType } from '@vivy-common/logger'
-import { RequirePermissions } from '@vivy-common/security'
+import { AjaxResult, SecurityContext } from '@vivy/core'
+import { Log, OperType } from '@vivy/logger'
+import { RequirePermissions } from '@vivy/security'
 import { ListRoleDto, CreateRoleDto, UpdateRoleDto, UpdateDataScopeDto } from './dto/role.dto.js'
 import { RoleService } from './role.service.js'
 

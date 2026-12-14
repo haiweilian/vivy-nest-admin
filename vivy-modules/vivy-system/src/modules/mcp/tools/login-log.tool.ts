@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { Tool } from '@nestjs/mcp'
-import { BaseStatusEnum } from '@vivy-common/core'
-import { RequirePermissions } from '@vivy-common/security'
+import { BaseStatusEnum } from '@vivy/core'
+import { RequirePermissions } from '@vivy/security'
 import * as z from 'zod'
 import { LoginLogService } from '../../monitor/login-log/login-log.service.js'
 
