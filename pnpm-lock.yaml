@@ -37,6 +37,9 @@ importers:
       '@nestjs/typeorm':
         specifier: ^12.0.3
         version: 12.0.3(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)(typeorm@1.1.4(ioredis@6.1.1(supports-color@8.1.1))(mysql2@3.26.5(@types/node@24.19.2))(pg@8.23.1)(supports-color@8.1.1))
+      '@vivy/api':
+        specifier: workspace:*
+        version: link:vivy-api
       '@vivy/config':
         specifier: workspace:*
         version: link:vivy-common/vivy-plugin-config
@@ -275,6 +278,15 @@ importers:
       stylelint-prettier:
         specifier: ^5.1.0
         version: 5.1.0(prettier@3.10.1)(stylelint@18.1.0)
+
+  vivy-api:
+    dependencies:
+      '@nestjs/axios':
+        specifier: ^12.0.2
+        version: 12.0.2(@nestjs/common@12.6.3(class-transformer@0.5.1)(class-validator@0.15.1)(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(axios@1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1))(rxjs@7.8.2)
+      axios:
+        specifier: ^1.22.0
+        version: 1.22.0(debug@4.4.3(supports-color@8.1.1))(supports-color@8.1.1)
 
   vivy-common:
     devDependencies:
@@ -8736,10 +8748,6 @@ packages:
     peerDependencies:
       typescript: '>3.6.0'
       webpack: ^5.11.0
-
-  form-data@4.0.6:
-    resolution: {integrity: sha512-vKatAh4SlVfgbv+YtmhiRjhEMJsYpsG1Y2rMQtR+SVSbytsSD1YGzDIcrAJmdFec88u/+VoGmxnl+80gL1tRCQ==}
-    engines: {node: '>= 6'}
 
   form-data@4.0.7:
     resolution: {integrity: sha512-ih1mhUKO67ZUiadFzRnVmvt++G5h/Cvz2+NBUrxB9ll8z89J3sTnvxRWFXPNttCUE0+XYUnWm8zrBx2xJ89J5g==}
@@ -19405,7 +19413,7 @@ snapshots:
       '@types/cookiejar': 2.1.5
       '@types/methods': 1.1.4
       '@types/node': 24.19.2
-      form-data: 4.0.6
+      form-data: 4.0.7
 
   '@types/supertest@7.2.1':
     dependencies:
@@ -21096,7 +21104,7 @@ snapshots:
   axios@0.27.2(debug@4.4.3(supports-color@8.1.1)):
     dependencies:
       follow-redirects: 1.16.3(debug@4.4.3(supports-color@8.1.1))
-      form-data: 4.0.6
+      form-data: 4.0.7
     transitivePeerDependencies:
       - debug
 
@@ -24012,14 +24020,6 @@ snapshots:
       typescript: 6.0.3
       webpack: 5.106.2(@swc/core@1.16.30(@swc/helpers@0.5.23))(clean-css@5.3.3)(csso@4.2.0)(esbuild@0.28.2)(html-minifier-terser@6.1.0)(lightningcss@1.33.0)(postcss@8.5.34)(uglify-js@3.19.3)
     optional: true
-
-  form-data@4.0.6:
-    dependencies:
-      asynckit: 0.4.0
-      combined-stream: 1.0.8
-      es-set-tostringtag: 2.1.0
-      hasown: 2.0.4
-      mime-types: 2.1.35
 
   form-data@4.0.7:
     dependencies:
@@ -29107,7 +29107,7 @@ snapshots:
       cookiejar: 2.1.4
       debug: 4.4.3(supports-color@8.1.1)
       fast-safe-stringify: 2.1.1
-      form-data: 4.0.6
+      form-data: 4.0.7
       formidable: 3.5.4
       methods: 1.1.2
       mime: 2.6.0

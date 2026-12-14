@@ -13,6 +13,7 @@
 | `vivy-modules/vivy-template` | 独立 NestJS 应用模板                                 |
 | `vivy-common/vivy-common-*`  | 核心、安全、数据权限、日志、Excel 和 Swagger 公共包  |
 | `vivy-common/vivy-plugin-*`  | 自研配置加载和 MyBatis 插件                          |
+| `vivy-api`                   | 内部服务调用封装：服务地址配置、令牌透传和响应解包   |
 | `vivy-react`                 | React、Umi Max、Ant Design 和 ProComponents 前端     |
 | `internal`                   | 共享 ESLint、Stylelint 配置                          |
 | `docs`                       | VitePress 文档                                       |

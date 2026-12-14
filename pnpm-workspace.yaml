@@ -1,6 +1,7 @@
 packages:
   - docs
   - vivy-react
+  - vivy-api
   - vivy-common/**
   - vivy-modules/**
   - internal/**

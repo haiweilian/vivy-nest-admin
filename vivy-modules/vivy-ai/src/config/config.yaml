@@ -3,6 +3,12 @@ app:
   port: 9201
   name: vivy-ai
 
+# Api 配置
+api:
+  vivy-system:
+    host: 127.0.0.1
+    port: 9200
+
 # MCP 配置
 mcp:
   servers:

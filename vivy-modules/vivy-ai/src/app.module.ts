@@ -13,6 +13,7 @@ import type { SecurityOptions } from '@vivy/security'
 
 import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
+import { BaseModule } from './base/base.module.js'
 import { ChatModule } from './modules/chat/chat.module.js'
 import { KnowledgeModule } from './modules/knowledge/knowledge.module.js'
 import { ModelModule } from './modules/model/model.module.js'
@@ -45,6 +46,7 @@ import { ModelModule } from './modules/model/model.module.js'
     }),
 
     // common
+    BaseModule,
     CoreModule.forRoot(),
     LoggerModule.forRootAsync({
       useFactory(config: ConfigService) {
