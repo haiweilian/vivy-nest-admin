@@ -8,7 +8,7 @@
     ".": "./index.js"
   },
   "dependencies": {
-    "postcss-less": "^8.1.0",
+    "postcss-less": "^9.0.0",
     "postcss-scss": "^4.0.9",
     "stylelint-config-html": "^2.0.0",
     "stylelint-config-recess-order": "^7.10.2",
