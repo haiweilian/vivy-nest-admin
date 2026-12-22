@@ -1,8 +1,9 @@
 import { DownOutlined, MinusOutlined, PlusOutlined } from '@ant-design/icons'
-import { Alert, Button, message, Popover, Skeleton, theme, Tooltip } from 'antd'
+import { Alert, Button, Popover, Skeleton, theme, Tooltip } from 'antd'
 import { useEffect, useState } from 'react'
 import { listChatModels } from '@/apis/ai/chat'
 import type { AgentModel } from '@/apis/ai/chat'
+import { Message } from '@/components/App'
 import Chat from './components/Chat'
 import History from './components/History'
 import useConversations from './hooks/useConversations'
@@ -90,12 +91,12 @@ export default function ChatPanel({ visible, onClose }: { visible: boolean; onCl
                 onMore={() => void chat.more()}
                 onRename={async (id, title) => {
                   await chat.rename(id, title)
-                  message.success('名称已更新')
+                  Message.success('名称已更新')
                 }}
                 onDelete={async (id) => {
                   await chat.remove(id)
                   setHistoryOpen(false)
-                  message.success('对话已删除')
+                  Message.success('对话已删除')
                 }}
               />
             }

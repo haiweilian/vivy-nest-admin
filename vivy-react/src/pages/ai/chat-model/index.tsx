@@ -2,25 +2,26 @@ import { PlusOutlined } from '@ant-design/icons'
 import { ProTable } from '@ant-design/pro-components'
 import type { ActionType, ProColumns } from '@ant-design/pro-components'
 import { Access, useAccess, useModel } from '@umijs/max'
-import { Button, message, Popconfirm, Tag } from 'antd'
+import { Button, Popconfirm, Tag } from 'antd'
 import { useRef, useState } from 'react'
-import { deleteModel, listModel, updateModelStatus } from '@/apis/ai/model'
-import type { AiModel } from '@/apis/ai/model'
+import { deleteChatModel, listChatModel, updateChatModelStatus } from '@/apis/ai/chat-model'
+import type { ChatModel } from '@/apis/ai/chat-model'
+import { Message } from '@/components/App'
 import { DictTag } from '@/components/Dict'
 import ConnectionTest from './components/ConnectionTest'
-import { MODEL_PROVIDER_OPTIONS } from './components/constants'
+import { CHAT_MODEL_PROVIDER_OPTIONS } from './components/constants'
 import UpdateForm from './components/UpdateForm'
 
-const Model = () => {
+const ChatModelPage = () => {
   const { hasPermission } = useAccess()
   const actionRef = useRef<ActionType>(null)
-  const [record, setRecord] = useState<AiModel>()
+  const [record, setRecord] = useState<ChatModel>()
   const [formOpen, setFormOpen] = useState(false)
-  const [testRecord, setTestRecord] = useState<AiModel>()
+  const [testRecord, setTestRecord] = useState<ChatModel>()
   const { loadDict, toSelect } = useModel('dict')
   const normalDisable = loadDict('sys_normal_disable')
 
-  const columns: ProColumns<AiModel>[] = [
+  const columns: ProColumns<ChatModel>[] = [
     {
       title: '搜索',
       dataIndex: 'search',
@@ -32,8 +33,8 @@ const Model = () => {
       title: '适配器',
       dataIndex: 'provider',
       valueType: 'select',
-      fieldProps: { options: MODEL_PROVIDER_OPTIONS },
-      render: (_, item) => MODEL_PROVIDER_OPTIONS.find((option) => option.value === item.provider)?.label,
+      fieldProps: { options: CHAT_MODEL_PROVIDER_OPTIONS },
+      render: (_, item) => CHAT_MODEL_PROVIDER_OPTIONS.find((option) => option.value === item.provider)?.label,
     },
     { title: '模型来源', dataIndex: 'vendor', search: false },
     { title: '模型标识', dataIndex: 'modelCode', search: false, ellipsis: true },
@@ -61,7 +62,7 @@ const Model = () => {
       key: 'option',
       width: 290,
       render: (_, item) => [
-        <Access key="edit" accessible={hasPermission('ai:model:update') && hasPermission('ai:model:query')}>
+        <Access key="edit" accessible={hasPermission('ai:chat-model:update') && hasPermission('ai:chat-model:query')}>
           <Button
             type="link"
             onClick={() => {
@@ -72,29 +73,29 @@ const Model = () => {
             编辑
           </Button>
         </Access>,
-        <Access key="test" accessible={hasPermission('ai:model:test')}>
+        <Access key="test" accessible={hasPermission('ai:chat-model:test')}>
           <Button type="link" onClick={() => setTestRecord(item)}>
             测试
           </Button>
         </Access>,
-        <Access key="status" accessible={hasPermission('ai:model:update')}>
+        <Access key="status" accessible={hasPermission('ai:chat-model:update')}>
           <Popconfirm
             title={item.status === '0' ? '确认停用此模型？' : '确认启用此模型？'}
             onConfirm={async () => {
-              await updateModelStatus(item.id, item.status === '0' ? '1' : '0')
-              message.success('模型状态已更新')
+              await updateChatModelStatus(item.id, item.status === '0' ? '1' : '0')
+              Message.success('模型状态已更新')
               actionRef.current?.reload()
             }}
           >
             <Button type="link">{item.status === '0' ? '停用' : '启用'}</Button>
           </Popconfirm>
         </Access>,
-        <Access key="delete" accessible={hasPermission('ai:model:delete')}>
+        <Access key="delete" accessible={hasPermission('ai:chat-model:delete')}>
           <Popconfirm
             title="确认删除此模型配置？"
             onConfirm={async () => {
-              await deleteModel(item.id)
-              message.success('模型配置已删除')
+              await deleteChatModel(item.id)
+              Message.success('模型配置已删除')
               actionRef.current?.reload()
             }}
           >
@@ -109,7 +110,7 @@ const Model = () => {
 
   return (
     <>
-      <ProTable<AiModel>
+      <ProTable<ChatModel>
         rowKey="id"
         headerTitle="模型管理"
         bordered
@@ -117,7 +118,7 @@ const Model = () => {
         columns={columns}
         scroll={{ x: 1280 }}
         request={async (params) => {
-          const { items, meta } = await listModel({
+          const { items, meta } = await listChatModel({
             search: params.search || undefined,
             provider: params.provider,
             status: params.status,
@@ -128,7 +129,7 @@ const Model = () => {
         }}
         toolbar={{
           actions: [
-            <Access key="add" accessible={hasPermission('ai:model:add')}>
+            <Access key="add" accessible={hasPermission('ai:chat-model:add')}>
               <Button
                 type="primary"
                 icon={<PlusOutlined />}
@@ -149,7 +150,7 @@ const Model = () => {
         open={formOpen}
         onOpenChange={setFormOpen}
         onFinish={async () => {
-          message.success(record ? '模型配置已更新' : '模型配置已创建')
+          Message.success(record ? '模型配置已更新' : '模型配置已创建')
           actionRef.current?.reload()
         }}
       />
@@ -161,4 +162,4 @@ const Model = () => {
   )
 }
 
-export default Model
+export default ChatModelPage

@@ -2,14 +2,14 @@ import { BaseStatusEnum } from '@vivy/core'
 import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUrl, Matches, MaxLength } from 'class-validator'
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm'
 import { BaseBusinessPostgresEntity } from '../../../base/entities/base-business-postgres.entity.js'
-import { ModelProvider } from '../model.types.js'
+import { ChatModelProvider } from '../chat-model.types.js'
 
 /**
- * AI模型连接配置表
+ * 智能体模型连接配置表
  */
-@Entity({ name: 'ai_model' })
-@Index('idx_ai_model_status_provider', ['status', 'provider'])
-export class AiModel extends BaseBusinessPostgresEntity {
+@Entity({ name: 'ai_chat_model' })
+@Index('idx_ai_chat_model_status_provider', ['status', 'provider'])
+export class AiChatModel extends BaseBusinessPostgresEntity {
   @PrimaryColumn({
     name: 'id',
     type: 'varchar',
@@ -25,8 +25,8 @@ export class AiModel extends BaseBusinessPostgresEntity {
     length: 30,
     comment: '模型适配器',
   })
-  @IsEnum(ModelProvider, { message: '请选择受支持的模型适配器' })
-  provider: ModelProvider
+  @IsEnum(ChatModelProvider, { message: '请选择受支持的模型适配器' })
+  provider: ChatModelProvider
 
   @Column({
     name: 'vendor',

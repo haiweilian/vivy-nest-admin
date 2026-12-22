@@ -5,9 +5,9 @@ import type { ToolApprovalDecision } from 'langchain'
 import { nanoid } from 'nanoid'
 import { paginate } from 'nestjs-typeorm-paginate'
 import { DataSource, EntityManager, FindOneOptions, IsNull, Not, Repository } from 'typeorm'
-import type { AiModel } from '../model/entities/ai-model.entity.js'
-import { ModelService } from '../model/model.service.js'
-import { ModelProvider } from '../model/model.types.js'
+import { ChatModelService } from '../chat-model/chat-model.service.js'
+import { ChatModelProvider } from '../chat-model/chat-model.types.js'
+import type { AiChatModel } from '../chat-model/entities/ai-chat-model.entity.js'
 import type {
   ApprovalChatRunDto,
   ListChatSessionDto,
@@ -25,7 +25,7 @@ export interface PreparedChatRun {
   run: AiChatRun
   userMessage: AiChatMessage
   assistantMessage: AiChatMessage
-  modelConfig: AiModel
+  modelConfig: AiChatModel
   interaction?: NonNullable<AiChatRun['interrupt']> & { decision: ToolApprovalDecision }
 }
 
@@ -34,7 +34,7 @@ export interface PreparedChatRun {
 export class ChatService {
   constructor(
     private dataSource: DataSource,
-    private modelService: ModelService,
+    private modelService: ChatModelService,
     @InjectRepository(AiChatSession) private sessionRepository: Repository<AiChatSession>,
     @InjectRepository(AiChatRun) private runRepository: Repository<AiChatRun>
   ) {}
@@ -148,7 +148,7 @@ export class ChatService {
       if (modelConfig.status !== '0') {
         throw new ServiceException('模型已停用，请选择其他模型')
       }
-      if (!Object.values(ModelProvider).includes(modelConfig.provider)) {
+      if (!Object.values(ChatModelProvider).includes(modelConfig.provider)) {
         throw new ServiceException('模型适配器不受支持')
       }
 

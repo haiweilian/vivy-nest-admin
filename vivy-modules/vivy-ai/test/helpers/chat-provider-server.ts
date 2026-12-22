@@ -18,6 +18,7 @@ interface ProviderBody {
   messages: { role: string; content: string }[]
   tools?: { function: { name: string } }[]
   parallel_tool_calls?: boolean
+  stream_options?: { include_usage?: boolean }
 }
 
 interface ToolCall {
@@ -126,6 +127,19 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
           choices: [{ index: 0, delta: content, finish_reason: reason }],
         })}\n\n`
       )
+    const usage = () => {
+      if (!body.stream_options?.include_usage) return
+      response.write(
+        `data: ${JSON.stringify({
+          id: `fixture-${calls.length}`,
+          object: 'chat.completion.chunk',
+          created: 1,
+          model: body.model,
+          choices: [],
+          usage: { prompt_tokens: 12, completion_tokens: 6, total_tokens: 18 },
+        })}\n\n`
+      )
+    }
     const done = () => response.end('data: [DONE]\n\n')
     delta({ role: 'assistant', content: '' })
 
@@ -134,6 +148,7 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
       setTimeout(() => {
         if (response.destroyed) return
         delta({ content: 'Done' }, 'stop')
+        usage()
         done()
       }, SLOW_DELAY_MS).unref()
       return
@@ -167,6 +182,7 @@ export async function chatProviderServer(): Promise<ChatProviderServer> {
       delta({ content: text.slice(5) }, 'stop')
     }
 
+    usage()
     done()
   })
 

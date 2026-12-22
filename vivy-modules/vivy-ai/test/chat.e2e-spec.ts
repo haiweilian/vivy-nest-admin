@@ -24,10 +24,10 @@ import { AiChatRun } from '../src/modules/chat/entities/ai-chat-run.entity.js'
 import { AiChatSession } from '../src/modules/chat/entities/ai-chat-session.entity.js'
 import { agentStreamEventSchema } from '../src/modules/chat/schemas.js'
 import type { AgentStreamEvent } from '../src/modules/chat/schemas.js'
+import { ChatModelProvider } from '../src/modules/chat-model/chat-model.types.js'
+import { AiChatModel } from '../src/modules/chat-model/entities/ai-chat-model.entity.js'
 import { KnowledgeIndexService } from '../src/modules/knowledge/knowledge-index.service.js'
 import { KnowledgeService } from '../src/modules/knowledge/knowledge.service.js'
-import { AiModel } from '../src/modules/model/entities/ai-model.entity.js'
-import { ModelProvider } from '../src/modules/model/model.types.js'
 import { testConfig } from './config/config.js'
 import { chatProviderServer } from './helpers/chat-provider-server.js'
 
@@ -124,10 +124,10 @@ describe.skipIf(!postgresUrl)('Chat', () => {
     await db.getRepository(AiChatRun).clear()
     await db.getRepository(AiChatMessage).clear()
     await db.getRepository(AiChatSession).clear()
-    await db.getRepository(AiModel).clear()
-    await db.getRepository(AiModel).save({
+    await db.getRepository(AiChatModel).clear()
+    await db.getRepository(AiChatModel).save({
       id: 'test-model',
-      provider: ModelProvider.OPENAI,
+      provider: ChatModelProvider.OPENAI,
       vendor: 'fixture',
       modelName: 'Test model',
       modelCode: 'fixture',
@@ -182,7 +182,7 @@ describe.skipIf(!postgresUrl)('Chat', () => {
   }
 
   async function setModelCode(modelCode: string) {
-    await db.getRepository(AiModel).update('test-model', { modelCode })
+    await db.getRepository(AiChatModel).update('test-model', { modelCode })
   }
 
   async function waitForApproval(id: string, message = 'Delete the test file') {
@@ -237,7 +237,7 @@ describe.skipIf(!postgresUrl)('Chat', () => {
 
     it('rejects disabled models, blank content and malformed payloads without side effects', async () => {
       const id = await createSession()
-      await db.getRepository(AiModel).update('test-model', { status: '1' })
+      await db.getRepository(AiChatModel).update('test-model', { status: '1' })
       const disabled = await runAction(id, {
         action: 'send',
         modelId: 'test-model',
@@ -246,7 +246,7 @@ describe.skipIf(!postgresUrl)('Chat', () => {
       })
       expect(disabled.body.code).not.toBe(200)
 
-      await db.getRepository(AiModel).update('test-model', { status: '0' })
+      await db.getRepository(AiChatModel).update('test-model', { status: '0' })
       const invalid = await Promise.all([
         http.put(`/ai/chat/sessions/${id}`).send({ title: '   ' }),
         runAction(id, { action: 'send', modelId: 'test-model', message: '   ', clientRequestId: crypto.randomUUID() }),
@@ -271,6 +271,8 @@ describe.skipIf(!postgresUrl)('Chat', () => {
       expect(end.run.status).toBe('completed')
       expect(end.run.error).toBeNull()
       expect(end.run.finishedAt).toBeTruthy()
+      const savedRun = await db.getRepository(AiChatRun).findOneByOrFail({ id: end.run.id })
+      expect(savedRun.usage).toEqual({ inputTokens: 12, outputTokens: 6, totalTokens: 18 })
       expect(end.message.status).toBe('complete')
       expect(end.message.parts.some((part) => part.type === 'text' && part.text.includes('Turn 1 reply'))).toBe(true)
       expect(provider.calls).toHaveLength(1)

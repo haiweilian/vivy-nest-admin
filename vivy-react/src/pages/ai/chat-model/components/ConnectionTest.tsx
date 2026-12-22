@@ -1,17 +1,17 @@
 import { useRequest } from '@umijs/max'
 import { Alert, Button, Descriptions, Modal, Radio, Space, Typography } from 'antd'
 import { useState } from 'react'
-import { testModel } from '@/apis/ai/model'
-import type { AiModel, ModelTestMode } from '@/apis/ai/model'
+import { testChatModel } from '@/apis/ai/chat-model'
+import type { ChatModel, ChatModelTestMode } from '@/apis/ai/chat-model'
 
 interface ConnectionTestProps {
-  record: AiModel
+  record: ChatModel
   onClose: () => void
 }
 
 const ConnectionTest = ({ record, onClose }: ConnectionTestProps) => {
-  const [mode, setMode] = useState<ModelTestMode>('chat')
-  const { data, loading, run, mutate } = useRequest(testModel, { manual: true })
+  const [mode, setMode] = useState<ChatModelTestMode>('chat')
+  const { data, loading, run, mutate } = useRequest(testChatModel, { manual: true })
 
   return (
     <Modal

@@ -16,10 +16,10 @@
 */
 
 -- ----------------------------
--- Table structure for ai_model
+-- Table structure for ai_chat_model
 -- ----------------------------
-DROP TABLE IF EXISTS "public"."ai_model";
-CREATE TABLE "public"."ai_model" (
+DROP TABLE IF EXISTS "public"."ai_chat_model";
+CREATE TABLE "public"."ai_chat_model" (
   "id" varchar(36) COLLATE "pg_catalog"."default" NOT NULL,
   "provider" varchar(30) COLLATE "pg_catalog"."default" NOT NULL,
   "vendor" varchar(100) COLLATE "pg_catalog"."default" NOT NULL,
@@ -34,32 +34,32 @@ CREATE TABLE "public"."ai_model" (
   "update_time" timestamp(6) NOT NULL DEFAULT now()
 );
 
-ALTER TABLE "public"."ai_model" OWNER TO "postgres";
-COMMENT ON COLUMN "public"."ai_model"."id" IS '模型配置ID';
-COMMENT ON COLUMN "public"."ai_model"."provider" IS '模型适配器';
-COMMENT ON COLUMN "public"."ai_model"."vendor" IS '模型来源';
-COMMENT ON COLUMN "public"."ai_model"."model_name" IS '模型显示名称';
-COMMENT ON COLUMN "public"."ai_model"."model_code" IS '模型调用标识';
-COMMENT ON COLUMN "public"."ai_model"."base_url" IS '模型服务地址';
-COMMENT ON COLUMN "public"."ai_model"."secret_key" IS '模型接口密钥';
-COMMENT ON COLUMN "public"."ai_model"."status" IS '状态（0启用 1停用）';
-COMMENT ON COLUMN "public"."ai_model"."create_by" IS '创建者';
-COMMENT ON COLUMN "public"."ai_model"."create_time" IS '创建时间';
-COMMENT ON COLUMN "public"."ai_model"."update_by" IS '更新者';
-COMMENT ON COLUMN "public"."ai_model"."update_time" IS '更新时间';
+ALTER TABLE "public"."ai_chat_model" OWNER TO "postgres";
+COMMENT ON COLUMN "public"."ai_chat_model"."id" IS '模型配置ID';
+COMMENT ON COLUMN "public"."ai_chat_model"."provider" IS '模型适配器';
+COMMENT ON COLUMN "public"."ai_chat_model"."vendor" IS '模型来源';
+COMMENT ON COLUMN "public"."ai_chat_model"."model_name" IS '模型显示名称';
+COMMENT ON COLUMN "public"."ai_chat_model"."model_code" IS '模型调用标识';
+COMMENT ON COLUMN "public"."ai_chat_model"."base_url" IS '模型服务地址';
+COMMENT ON COLUMN "public"."ai_chat_model"."secret_key" IS '模型接口密钥';
+COMMENT ON COLUMN "public"."ai_chat_model"."status" IS '状态（0启用 1停用）';
+COMMENT ON COLUMN "public"."ai_chat_model"."create_by" IS '创建者';
+COMMENT ON COLUMN "public"."ai_chat_model"."create_time" IS '创建时间';
+COMMENT ON COLUMN "public"."ai_chat_model"."update_by" IS '更新者';
+COMMENT ON COLUMN "public"."ai_chat_model"."update_time" IS '更新时间';
 
 -- ----------------------------
--- Indexes structure for table ai_model
+-- Indexes structure for table ai_chat_model
 -- ----------------------------
-CREATE INDEX "idx_ai_model_status_provider" ON "public"."ai_model" USING btree (
+CREATE INDEX "idx_ai_chat_model_status_provider" ON "public"."ai_chat_model" USING btree (
   "status" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST,
   "provider" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST
 );
 
 -- ----------------------------
--- Primary Key structure for table ai_model
+-- Primary Key structure for table ai_chat_model
 -- ----------------------------
-ALTER TABLE "public"."ai_model" ADD CONSTRAINT "ai_model_pkey" PRIMARY KEY ("id");
+ALTER TABLE "public"."ai_chat_model" ADD CONSTRAINT "ai_chat_model_pkey" PRIMARY KEY ("id");
 
 -- ----------------------------
 -- Table structure for ai_chat_session
@@ -187,6 +187,9 @@ COMMENT ON COLUMN "public"."ai_chat_run"."error" IS '错误信息';
 -- ----------------------------
 -- Indexes structure for table ai_chat_run
 -- ----------------------------
+CREATE INDEX "idx_ai_chat_run_create_time" ON "public"."ai_chat_run" USING btree (
+  "create_time" "pg_catalog"."timestamp_ops" ASC NULLS LAST
+);
 CREATE UNIQUE INDEX "uq_ai_chat_run_request" ON "public"."ai_chat_run" USING btree (
   "session_id" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST,
   "client_request_id" COLLATE "pg_catalog"."default" "pg_catalog"."text_ops" ASC NULLS LAST

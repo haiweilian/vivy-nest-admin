@@ -15,8 +15,9 @@ import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
 import { BaseModule } from './base/base.module.js'
 import { ChatModule } from './modules/chat/chat.module.js'
+import { ChatModelModule } from './modules/chat-model/chat-model.module.js'
+import { ChatStatisticsModule } from './modules/chat-statistics/chat-statistics.module.js'
 import { KnowledgeModule } from './modules/knowledge/knowledge.module.js'
-import { ModelModule } from './modules/model/model.module.js'
 
 @Module({
   imports: [
@@ -63,8 +64,9 @@ import { ModelModule } from './modules/model/model.module.js'
 
     // modules
     ChatModule,
+    ChatModelModule,
+    ChatStatisticsModule,
     KnowledgeModule,
-    ModelModule,
   ],
   controllers: [AppController],
   providers: [AppService],

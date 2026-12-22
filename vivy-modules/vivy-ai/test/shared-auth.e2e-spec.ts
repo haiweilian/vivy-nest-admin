@@ -11,8 +11,8 @@ import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppController } from '../src/app.controller.js'
 import { AppService } from '../src/app.service.js'
-import { ModelController } from '../src/modules/model/model.controller.js'
-import { ModelService } from '../src/modules/model/model.service.js'
+import { ChatModelController } from '../src/modules/chat-model/chat-model.controller.js'
+import { ChatModelService } from '../src/modules/chat-model/chat-model.service.js'
 import { testConfig } from './config/config.js'
 
 const redisUrl = testConfig.redisUrl
@@ -29,7 +29,7 @@ class SessionIssuerController {
     const loginUser = Object.assign(new SysLoginUser(), {
       sysUser: Object.assign(new SysUser(), { userId: 2, userName }),
       roles: ['common'],
-      permissions: ['ai:model:list'],
+      permissions: ['ai:chat-model:list'],
       scopes: [],
     })
     const result = await this.tokenService.createToken(loginUser)
@@ -76,11 +76,10 @@ describe.skipIf(!redisUrl)('Shared system and AI Redis sessions', () => {
     tokenService = system.module.get(TokenService)
     const ai = await createApp(
       new URL('../src/config', import.meta.url),
-      [ModelController, AppController],
-      [AppService, { provide: ModelService, useValue: modelService }]
+      [ChatModelController, AppController],
+      [AppService, { provide: ChatModelService, useValue: modelService }]
     )
     consumer = ai.app
-    // 两个应用各自读取自己的配置，密钥必须一致，登录态才能互认。
     const systemSecret = system.module.get(ConfigService).get('security.jwt.secret')
     expect(systemSecret).toBeTruthy()
     expect(ai.module.get(ConfigService).get('security.jwt.secret')).toBe(systemSecret)
@@ -98,22 +97,21 @@ describe.skipIf(!redisUrl)('Shared system and AI Redis sessions', () => {
   })
 
   afterAll(async () => {
-    // 仅删除本套测试签发的会话，禁止 FLUSHDB 清理其他登录态。
     if (tokenService) await Promise.all(tokens.map((value) => tokenService.delLoginUser(value)))
     await consumer?.close()
     await issuer?.close()
   })
 
   it('consumes a token issued with system configuration in the AI permission guard', async () => {
-    const response = await request(consumer.getHttpServer()).get('/ai/models').auth(token, { type: 'bearer' })
+    const response = await request(consumer.getHttpServer()).get('/ai/chat-models').auth(token, { type: 'bearer' })
     expect(response.body).toMatchObject({ code: 200, data: { items: [{ userName: 'ai-auth-tester' }] } })
   })
 
   it('keeps the health endpoint public and rejects missing or invalid tokens', async () => {
     await request(consumer.getHttpServer()).get('/').expect(200).expect('Hello World Vivy AI!')
     for (const response of [
-      await request(consumer.getHttpServer()).get('/ai/models'),
-      await request(consumer.getHttpServer()).get('/ai/models').auth('invalid-token', { type: 'bearer' }),
+      await request(consumer.getHttpServer()).get('/ai/chat-models'),
+      await request(consumer.getHttpServer()).get('/ai/chat-models').auth('invalid-token', { type: 'bearer' }),
     ]) {
       expect(response.body.code).toBe(401)
     }
@@ -123,7 +121,7 @@ describe.skipIf(!redisUrl)('Shared system and AI Redis sessions', () => {
   it('rejects an otherwise valid JWT after its shared Redis session is removed', async () => {
     expect(tokenService.parseToken(token)).not.toBeNull()
     await tokenService.delLoginUser(token)
-    const response = await request(consumer.getHttpServer()).get('/ai/models').auth(token, { type: 'bearer' })
+    const response = await request(consumer.getHttpServer()).get('/ai/chat-models').auth(token, { type: 'bearer' })
     expect(response.body.code).toBe(401)
     expect(modelService.list).not.toHaveBeenCalled()
   })
@@ -139,17 +137,17 @@ describe.skipIf(!redisUrl)('Shared system and AI Redis sessions', () => {
       createBy: 'overposted',
     }
     const denied = await request(consumer.getHttpServer())
-      .post('/ai/models')
+      .post('/ai/chat-models')
       .auth(token, { type: 'bearer' })
       .send(payload)
     expect(denied.body.code).toBe(403)
     expect(modelService.add).not.toHaveBeenCalled()
 
     const loginUser = await tokenService.getLoginUser(token)
-    loginUser.permissions.push('ai:model:add')
+    loginUser.permissions.push('ai:chat-model:add')
     await tokenService.setLoginUser(loginUser)
     const allowed = await request(consumer.getHttpServer())
-      .post('/ai/models')
+      .post('/ai/chat-models')
       .auth(token, { type: 'bearer' })
       .send(payload)
     expect(allowed.body.code).toBe(200)
@@ -159,8 +157,8 @@ describe.skipIf(!redisUrl)('Shared system and AI Redis sessions', () => {
   it('isolates usernames during parallel requests with different shared sessions', async () => {
     const other = await issue('other-ai-tester')
     const responses = await Promise.all([
-      request(consumer.getHttpServer()).get('/ai/models').auth(token, { type: 'bearer' }),
-      request(consumer.getHttpServer()).get('/ai/models').auth(other, { type: 'bearer' }),
+      request(consumer.getHttpServer()).get('/ai/chat-models').auth(token, { type: 'bearer' }),
+      request(consumer.getHttpServer()).get('/ai/chat-models').auth(other, { type: 'bearer' }),
     ])
     expect(responses.map((response) => response.body.data.items[0].userName)).toEqual([
       'ai-auth-tester',

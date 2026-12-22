@@ -1,15 +1,15 @@
 import { createServer } from 'node:http'
 import type { ServerResponse } from 'node:http'
 
-export interface ModelProviderRequest {
+export interface ChatModelProviderRequest {
   path: string
   body: Record<string, unknown>
   authorization?: string
 }
 
 /** 本地供应商协议模拟，真实SDK请求不访问外部模型服务。 */
-export async function modelProviderServer() {
-  const requests: ModelProviderRequest[] = []
+export async function chatModelProviderServer() {
+  const requests: ChatModelProviderRequest[] = []
   const server = createServer(async (request, response) => {
     const buffers: Buffer[] = []
     for await (const chunk of request) buffers.push(Buffer.from(chunk))
@@ -27,10 +27,11 @@ export async function modelProviderServer() {
     if (body.model === 'fixture-timeout') return
     response.writeHead(200, { 'content-type': 'text/event-stream' })
     const tool = Array.isArray(body.tools) && body.tools.length > 0
+    const includeUsage = Boolean((body.stream_options as { include_usage?: boolean } | undefined)?.include_usage)
     if (request.url === '/v1/messages') {
       anthropicStream(response, tool)
     } else {
-      openaiStream(response, tool)
+      openaiStream(response, tool, includeUsage)
     }
     response.end()
   })
@@ -51,7 +52,7 @@ export async function modelProviderServer() {
   }
 }
 
-function openaiStream(response: ServerResponse, tool: boolean) {
+function openaiStream(response: ServerResponse, tool: boolean, includeUsage: boolean) {
   const emit = (delta: Record<string, unknown>, finishReason: string | null = null) => {
     response.write(
       'data: ' +
@@ -83,6 +84,20 @@ function openaiStream(response: ServerResponse, tool: boolean) {
     emit({ content: '连接' })
     emit({ content: '成功' })
     emit({}, 'stop')
+  }
+  if (includeUsage) {
+    response.write(
+      'data: ' +
+        JSON.stringify({
+          id: 'chat-fixture',
+          object: 'chat.completion.chunk',
+          created: 1,
+          model: 'fixture',
+          choices: [],
+          usage: { prompt_tokens: 10, completion_tokens: 4, total_tokens: 14 },
+        }) +
+        '\n\n'
+    )
   }
   response.write('data: [DONE]\n\n')
 }

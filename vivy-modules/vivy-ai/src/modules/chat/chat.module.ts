@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
+import { ChatModelModule } from '../chat-model/chat-model.module.js'
 import { KnowledgeModule } from '../knowledge/knowledge.module.js'
-import { ModelModule } from '../model/model.module.js'
 import { ChatCheckpointService } from './chat-checkpoint.service.js'
 import { ChatStreamService } from './chat-stream.service.js'
 import { ChatToolsService } from './chat-tools.service.js'
@@ -12,7 +12,7 @@ import { AiChatRun } from './entities/ai-chat-run.entity.js'
 import { AiChatSession } from './entities/ai-chat-session.entity.js'
 
 @Module({
-  imports: [ModelModule, KnowledgeModule, TypeOrmModule.forFeature([AiChatSession, AiChatMessage, AiChatRun])],
+  imports: [ChatModelModule, KnowledgeModule, TypeOrmModule.forFeature([AiChatSession, AiChatMessage, AiChatRun])],
   controllers: [ChatController],
   providers: [ChatService, ChatStreamService, ChatCheckpointService, ChatToolsService],
 })

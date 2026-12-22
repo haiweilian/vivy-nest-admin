@@ -7,6 +7,7 @@ import { agentRunStatusSchema } from '../schemas.js'
 
 /** AI聊天运行表 */
 @Entity({ name: 'ai_chat_run' })
+@Index('idx_ai_chat_run_create_time', ['createTime'])
 @Index('uq_ai_chat_run_request', ['sessionId', 'clientRequestId'], { unique: true })
 @Index('uq_ai_chat_run_running', ['sessionId'], { unique: true, where: "status = 'running' OR interrupt IS NOT NULL" })
 export class AiChatRun extends BaseTimePostgresEntity {

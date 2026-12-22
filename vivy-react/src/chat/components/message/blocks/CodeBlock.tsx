@@ -1,8 +1,9 @@
 import { CopyOutlined } from '@ant-design/icons'
 import { CodeHighlighter } from '@ant-design/x'
 import type { ComponentProps } from '@ant-design/x-markdown'
-import { Button, message, theme, Tooltip } from 'antd'
+import { Button, theme, Tooltip } from 'antd'
 import { memo } from 'react'
+import { Message } from '@/components/App'
 import ChartBlock from './ChartBlock'
 
 interface MarkdownNode {
@@ -65,9 +66,9 @@ const HighlightedCode = memo(function HighlightedCode({ lang, content }: { lang:
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(content)
-                  message.success('代码已复制')
+                  Message.success('代码已复制')
                 } catch {
-                  message.error('复制失败，请手动选择代码')
+                  Message.error('复制失败，请手动选择代码')
                 }
               }}
             />

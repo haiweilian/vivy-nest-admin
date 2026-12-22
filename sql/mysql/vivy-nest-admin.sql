@@ -103,15 +103,16 @@ INSERT INTO `sys_menu` VALUES (108, 1, '通知公告', 'C', 9, '0', 'notice',   
 INSERT INTO `sys_menu` VALUES (109, 2, '操作日志', 'C', 1, '0', 'oper-log',    'monitor/oper-log/index',    NULL, 'monitor:operlog:list',  NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (110, 2, '登录日志', 'C', 2, '0', 'login-log',   'monitor/login-log/index',   NULL, 'monitor:loginlog:list', NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (111, 2, '在线用户', 'C', 3, '0', 'online-user', 'monitor/online-user/index', NULL, 'monitor:online:list',   NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (112, 2, '定时任务', 'C', 4, '0', 'job',         'monitor/job/index',         NULL, 'monitor:job:list',      NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (112, 2, '缓存列表', 'C', 4, '0', 'cache',       'monitor/cache/index',       NULL, 'monitor:cache:list',    NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (113, 2, '任务日志', 'C', 5, '0', 'job/log',     'monitor/job/log/index',     NULL, 'monitor:job:list',      NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (114, 2, '缓存列表', 'C', 6, '0', 'cache',       'monitor/cache/index',       NULL, 'monitor:cache:list',    NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (114, 2, '定时任务', 'C', 6, '0', 'job',         'monitor/job/index',         NULL, 'monitor:job:list',      NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (115, 3, '代码生成', 'C', 1, '0', 'gen',         'tool/gen/index',            NULL, 'tool:gen:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (116, 3, '文件上传', 'C', 2, '0', 'file',        'tool/file/index',           NULL, 'tool:file:list',        NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (117, 3, '系统接口', 'C', 3, '0', 'swagger',     'tool/swagger/index',        NULL, 'tool:swagger:list',     NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (118, 4, '文档空间', 'C', 1, '0', 'space',       'docs/space/index',          NULL, 'doc:space:list',        NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (119, 5, '模型管理', 'C', 1, '1', 'model',       'ai/model/index',            NULL, 'ai:model:list',         NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (120, 5, '知识文档', 'C', 3, '0', 'knowledge',   'ai/knowledge/index',        NULL, 'ai:knowledge:list',     NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (119, 5, '智能体模型', 'C', 1, '0', 'chat-model', 'ai/chat-model/index',           NULL, 'ai:chat-model:list',      NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (120, 5, '智能体统计', 'C', 2, '0', 'chat-statistics', 'ai/chat-statistics/index', NULL, 'ai:chat-statistics:list', NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (121, 5, '知识库管理', 'C', 3, '0', 'knowledge',  'ai/knowledge/index',            NULL, 'ai:knowledge:list',       NULL, '1', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 用户管理按钮
 INSERT INTO `sys_menu` VALUES (1000, 100, '用户查询', 'F', 1, '0', NULL, NULL, NULL, 'system:user:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
@@ -175,15 +176,15 @@ INSERT INTO `sys_menu` VALUES (1037, 110, '登录日志删除', 'F', 2, '0', NUL
 INSERT INTO `sys_menu` VALUES (1038, 111, '在线查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:onlineUser:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (1039, 111, '在线强退', 'F', 2, '0', NULL, NULL, NULL, 'monitor:onlineUser:logout', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
--- 定时任务按钮
-INSERT INTO `sys_menu` VALUES (1040, 112, '任务查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:job:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1041, 112, '任务新增', 'F', 2, '0', NULL, NULL, NULL, 'monitor:job:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1042, 112, '任务修改', 'F', 3, '0', NULL, NULL, NULL, 'monitor:job:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1043, 112, '任务删除', 'F', 4, '0', NULL, NULL, NULL, 'monitor:job:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-
 -- 缓存列表按钮
-INSERT INTO `sys_menu` VALUES (1044, 114, '缓存查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:cache:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1045, 114, '缓存删除', 'F', 2, '0', NULL, NULL, NULL, 'monitor:cache:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1040, 112, '缓存查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:cache:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1041, 112, '缓存删除', 'F', 2, '0', NULL, NULL, NULL, 'monitor:cache:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+
+-- 定时任务按钮
+INSERT INTO `sys_menu` VALUES (1042, 114, '任务查询', 'F', 1, '0', NULL, NULL, NULL, 'monitor:job:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1043, 114, '任务新增', 'F', 2, '0', NULL, NULL, NULL, 'monitor:job:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1044, 114, '任务修改', 'F', 3, '0', NULL, NULL, NULL, 'monitor:job:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1045, 114, '任务删除', 'F', 4, '0', NULL, NULL, NULL, 'monitor:job:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
 -- 文档空间按钮
 INSERT INTO `sys_menu` VALUES (1046, 118, '文档新增', 'F', 1, '0', NULL, NULL, NULL, 'doc:space:add',        NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
@@ -191,20 +192,20 @@ INSERT INTO `sys_menu` VALUES (1047, 118, '文档修改', 'F', 2, '0', NULL, NUL
 INSERT INTO `sys_menu` VALUES (1048, 118, '文档删除', 'F', 3, '0', NULL, NULL, NULL, 'doc:space:delete',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 INSERT INTO `sys_menu` VALUES (1049, 118, '文档分享', 'F', 4, '0', NULL, NULL, NULL, 'doc:space:share',      NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
--- 模型管理按钮
-INSERT INTO `sys_menu` VALUES (1050, 119,  '智能体',  'F', 1, '0', NULL, NULL, NULL, 'ai:chat:use',     NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1051, 119,  '模型查询', 'F', 2, '0', NULL, NULL, NULL, 'ai:model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1052, 119,  '模型新增', 'F', 3, '0', NULL, NULL, NULL, 'ai:model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1053, 119,  '模型修改', 'F', 4, '0', NULL, NULL, NULL, 'ai:model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1054, 119,  '模型删除', 'F', 5, '0', NULL, NULL, NULL, 'ai:model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1055, 119,  '模型测试', 'F', 6, '0', NULL, NULL, NULL, 'ai:model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+-- 智能体模型按钮
+INSERT INTO `sys_menu` VALUES (1050, 119,  '智能体',  'F', 1, '0', NULL, NULL, NULL, 'ai:chat:use',          NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1051, 119,  '模型查询', 'F', 2, '0', NULL, NULL, NULL, 'ai:chat-model:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1052, 119,  '模型新增', 'F', 3, '0', NULL, NULL, NULL, 'ai:chat-model:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1053, 119,  '模型修改', 'F', 4, '0', NULL, NULL, NULL, 'ai:chat-model:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1054, 119,  '模型删除', 'F', 5, '0', NULL, NULL, NULL, 'ai:chat-model:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1055, 119,  '模型测试', 'F', 6, '0', NULL, NULL, NULL, 'ai:chat-model:test',   NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 
--- 知识管理按钮
-INSERT INTO `sys_menu` VALUES (1056, 120, '知识检索', 'F', 1, '0', NULL, NULL, NULL, 'ai:knowledge:use', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1057, 120, '文档查询', 'F', 2, '0', NULL, NULL, NULL, 'ai:knowledge:query', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1058, 120, '文档上传', 'F', 3, '0', NULL, NULL, NULL, 'ai:knowledge:add', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1059, 120, '重建索引', 'F', 4, '0', NULL, NULL, NULL, 'ai:knowledge:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_menu` VALUES (1060, 120, '文档删除', 'F', 5, '0', NULL, NULL, NULL, 'ai:knowledge:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+-- 知识库管理按钮
+INSERT INTO `sys_menu` VALUES (1056, 121, '文档检索', 'F', 1, '0', NULL, NULL, NULL, 'ai:knowledge:use',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1057, 121, '文档查询', 'F', 2, '0', NULL, NULL, NULL, 'ai:knowledge:query',  NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1058, 121, '文档上传', 'F', 3, '0', NULL, NULL, NULL, 'ai:knowledge:add',    NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1059, 121, '重建索引', 'F', 4, '0', NULL, NULL, NULL, 'ai:knowledge:update', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_menu` VALUES (1060, 121, '文档删除', 'F', 5, '0', NULL, NULL, NULL, 'ai:knowledge:delete', NULL, '0', '0', '0', '0', 'admin', sysdate(), 'admin', sysdate());
 COMMIT;
 
 -- ----------------------------

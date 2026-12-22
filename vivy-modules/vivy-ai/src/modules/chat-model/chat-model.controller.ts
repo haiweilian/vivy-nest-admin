@@ -1,21 +1,21 @@
 import { Body, Controller, Delete, Get, Param, Post, Put, Query } from '@nestjs/common'
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
 import { AjaxResult, SecurityContext } from '@vivy/core'
 import { Log, OperType } from '@vivy/logger'
 import { RequirePermissions } from '@vivy/security'
-import { CreateModelDto, ListModelDto, TestModelDto, UpdateModelDto, UpdateModelStatusDto } from './dto/model.dto.js'
-import { ModelService } from './model.service.js'
-import { ModelTestMode } from './model.types.js'
+import { ChatModelService } from './chat-model.service.js'
+import { ChatModelTestMode } from './chat-model.types.js'
+import {
+  CreateChatModelDto,
+  ListChatModelDto,
+  TestChatModelDto,
+  UpdateChatModelDto,
+  UpdateChatModelStatusDto,
+} from './dto/chat-model.dto.js'
 
-/**
- * AI模型管理
- */
-@ApiTags('AI模型管理')
-@ApiBearerAuth()
-@Controller('ai/models')
-export class ModelController {
+@Controller('ai/chat-models')
+export class ChatModelController {
   constructor(
-    private readonly modelService: ModelService,
+    private readonly modelService: ChatModelService,
     private readonly securityContext: SecurityContext
   ) {}
 
@@ -25,8 +25,8 @@ export class ModelController {
    * @returns 脱敏的模型分页
    */
   @Get()
-  @RequirePermissions('ai:model:list')
-  async list(@Query() query: ListModelDto): Promise<AjaxResult> {
+  @RequirePermissions('ai:chat-model:list')
+  async list(@Query() query: ListChatModelDto): Promise<AjaxResult> {
     return AjaxResult.success(await this.modelService.list(query))
   }
 
@@ -36,7 +36,7 @@ export class ModelController {
    * @returns 脱敏的模型配置
    */
   @Get(':id')
-  @RequirePermissions('ai:model:query')
+  @RequirePermissions('ai:chat-model:query')
   async info(@Param('id') id: string): Promise<AjaxResult> {
     return AjaxResult.success(await this.modelService.info(id))
   }
@@ -47,9 +47,9 @@ export class ModelController {
    * @returns 新增模型ID
    */
   @Post()
-  @Log({ title: 'AI模型管理', operType: OperType.INSERT, isSaveRequestData: false })
-  @RequirePermissions('ai:model:add')
-  async add(@Body() data: CreateModelDto): Promise<AjaxResult> {
+  @Log({ title: '智能体模型', operType: OperType.INSERT, isSaveRequestData: false })
+  @RequirePermissions('ai:chat-model:add')
+  async add(@Body() data: CreateChatModelDto): Promise<AjaxResult> {
     data.createBy = this.securityContext.getUserName()
     return AjaxResult.success(await this.modelService.add(data))
   }
@@ -60,9 +60,9 @@ export class ModelController {
    * @param data 需要更新的配置，省略密钥时保留原凭据
    */
   @Put(':id')
-  @Log({ title: 'AI模型管理', operType: OperType.UPDATE, isSaveRequestData: false })
-  @RequirePermissions('ai:model:update')
-  async update(@Param('id') id: string, @Body() data: UpdateModelDto): Promise<AjaxResult> {
+  @Log({ title: '智能体模型', operType: OperType.UPDATE, isSaveRequestData: false })
+  @RequirePermissions('ai:chat-model:update')
+  async update(@Param('id') id: string, @Body() data: UpdateChatModelDto): Promise<AjaxResult> {
     data.updateBy = this.securityContext.getUserName()
     await this.modelService.update(id, data)
     return AjaxResult.success()
@@ -74,9 +74,9 @@ export class ModelController {
    * @param data 启停状态
    */
   @Put(':id/status')
-  @Log({ title: 'AI模型状态', operType: OperType.UPDATE, isSaveRequestData: false })
-  @RequirePermissions('ai:model:update')
-  async status(@Param('id') id: string, @Body() data: UpdateModelStatusDto): Promise<AjaxResult> {
+  @Log({ title: '智能体模型状态', operType: OperType.UPDATE, isSaveRequestData: false })
+  @RequirePermissions('ai:chat-model:update')
+  async status(@Param('id') id: string, @Body() data: UpdateChatModelStatusDto): Promise<AjaxResult> {
     await this.modelService.update(id, { status: data.status, updateBy: this.securityContext.getUserName() })
     return AjaxResult.success()
   }
@@ -86,8 +86,8 @@ export class ModelController {
    * @param id 模型ID
    */
   @Delete(':id')
-  @Log({ title: 'AI模型管理', operType: OperType.DELETE, isSaveRequestData: false })
-  @RequirePermissions('ai:model:delete')
+  @Log({ title: '智能体模型', operType: OperType.DELETE, isSaveRequestData: false })
+  @RequirePermissions('ai:chat-model:delete')
   async delete(@Param('id') id: string): Promise<AjaxResult> {
     await this.modelService.delete(id)
     return AjaxResult.success()
@@ -100,9 +100,9 @@ export class ModelController {
    * @returns 耗时、用量和脱敏的测试结果
    */
   @Post(':id/test')
-  @Log({ title: 'AI模型连接测试', operType: OperType.OTHER, isSaveRequestData: false, isSaveResponseData: false })
-  @RequirePermissions('ai:model:test')
-  async test(@Param('id') id: string, @Body() data: TestModelDto): Promise<AjaxResult> {
-    return AjaxResult.success(await this.modelService.test(id, data?.mode ?? ModelTestMode.CHAT))
+  @Log({ title: '智能体模型连接测试', operType: OperType.OTHER, isSaveRequestData: false, isSaveResponseData: false })
+  @RequirePermissions('ai:chat-model:test')
+  async test(@Param('id') id: string, @Body() data: TestChatModelDto): Promise<AjaxResult> {
+    return AjaxResult.success(await this.modelService.test(id, data?.mode ?? ChatModelTestMode.CHAT))
   }
 }

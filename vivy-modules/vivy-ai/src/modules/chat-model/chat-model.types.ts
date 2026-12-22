@@ -1,18 +1,18 @@
-export enum ModelProvider {
+export enum ChatModelProvider {
   OPENAI = 'openai',
   DEEPSEEK = 'deepseek',
   ANTHROPIC = 'anthropic',
 }
 
-export enum ModelTestMode {
+export enum ChatModelTestMode {
   CHAT = 'chat',
   TOOL = 'tool',
 }
 
 /** 管理接口白名单，凭据不进入响应。 */
-export interface ModelView {
+export interface ChatModelView {
   id: string
-  provider: ModelProvider
+  provider: ChatModelProvider
   vendor: string
   modelName: string
   modelCode: string
@@ -26,9 +26,9 @@ export interface ModelView {
 }
 
 /** 模型测试返回结果 */
-export interface ModelTestResult {
+export interface ChatModelTestResult {
   success: boolean
-  mode: ModelTestMode
+  mode: ChatModelTestMode
   latencyMs: number
   response: string
   streaming: boolean

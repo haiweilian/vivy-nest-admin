@@ -8,7 +8,6 @@ import { ChatService } from './chat.service.js'
 import { ChatRunValidationPipe, ListChatSessionDto, UpdateChatSessionDto } from './dto/chat.dto.js'
 import type { ChatRunDto } from './dto/chat.dto.js'
 
-/** AI聊天，所有入口使用系统签发的登录态与会话属主校验 */
 @Controller('ai/chat')
 export class ChatController {
   constructor(

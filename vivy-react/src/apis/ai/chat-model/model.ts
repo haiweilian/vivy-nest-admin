@@ -1,22 +1,22 @@
 /**
  * 模型适配器
  */
-export type ModelProvider = 'openai' | 'deepseek' | 'anthropic'
+export type ChatModelProvider = 'openai' | 'deepseek' | 'anthropic'
 
 /**
  * 连接测试方式
  */
-export type ModelTestMode = 'chat' | 'tool'
+export type ChatModelTestMode = 'chat' | 'tool'
 
 /**
  * 模型信息
  */
-export interface AiModel {
+export interface ChatModel {
   /** 模型ID */
   id: string
 
   /** 模型适配器 */
-  provider: ModelProvider
+  provider: ChatModelProvider
 
   /** 模型来源 */
   vendor: string
@@ -52,12 +52,12 @@ export interface AiModel {
 /**
  * 查询模型
  */
-export interface ListModelParams extends PaginateParams {
+export interface ListChatModelParams extends PaginateParams {
   /** 模型名称、来源或模型标识 */
   search?: string
 
   /** 模型适配器 */
-  provider?: ModelProvider
+  provider?: ChatModelProvider
 
   /** 状态（0正常 1停用） */
   status?: string
@@ -66,9 +66,9 @@ export interface ListModelParams extends PaginateParams {
 /**
  * 添加模型
  */
-export interface CreateModelParams {
+export interface CreateChatModelParams {
   /** 模型适配器 */
-  provider: ModelProvider
+  provider: ChatModelProvider
 
   /** 模型来源 */
   vendor: string
@@ -93,17 +93,17 @@ export interface CreateModelParams {
  * 更新模型
  * 密钥不回显，未填写的字段不提交，提交的字段才覆盖原值
  */
-export type UpdateModelParams = Partial<CreateModelParams>
+export type UpdateChatModelParams = Partial<CreateChatModelParams>
 
 /**
  * 模型连接测试结果
  */
-export interface ModelTestResult {
+export interface ChatModelTestResult {
   /** 是否成功 */
   success: boolean
 
   /** 测试方式 */
-  mode: ModelTestMode
+  mode: ChatModelTestMode
 
   /** 耗时（毫秒） */
   latencyMs: number

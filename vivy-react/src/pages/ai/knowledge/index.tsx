@@ -3,7 +3,7 @@ import { ProTable } from '@ant-design/pro-components'
 import type { ActionType, ProColumns } from '@ant-design/pro-components'
 import { Access, useAccess } from '@umijs/max'
 import { useRequest } from 'ahooks'
-import { Button, message, Popconfirm, Tag, Upload } from 'antd'
+import { Button, Popconfirm, Tag, Upload } from 'antd'
 import { useRef, useState } from 'react'
 import {
   addKnowledgeDocument,
@@ -12,6 +12,7 @@ import {
   reindexKnowledgeDocument,
 } from '@/apis/ai/knowledge'
 import type { KnowledgeDocumentModel, KnowledgeSearchResult } from '@/apis/ai/knowledge'
+import { Message } from '@/components/App'
 import DocumentChunks from './components/DocumentChunks'
 import DocumentPreview from './components/DocumentPreview'
 import DocumentSearch from './components/DocumentSearch'
@@ -48,23 +49,23 @@ export default function Knowledge() {
   const { run: upload, loading: uploading } = useRequest(
     async (file: File) => {
       if (!file.name.toLowerCase().endsWith(documentExtension)) {
-        message.error(`请选择 ${documentExtension} 格式的文档`)
+        Message.error(`请选择 ${documentExtension} 格式的文档`)
         return
       }
       if (file.size > 2_000_000) {
-        message.error('文档大小不能超过 2 MB')
+        Message.error('文档大小不能超过 2 MB')
         return
       }
       const content = await file.text()
       if (!content.trim() || content.length > 500_000) {
-        message.error('正文须包含内容且不超过 50 万字符')
+        Message.error('正文须包含内容且不超过 50 万字符')
         return
       }
       await addKnowledgeDocument({
         title: file.name.slice(0, -documentExtension.length).slice(0, 200),
         content,
       })
-      message.success('文档已上传')
+      Message.success('文档已上传')
       actionRef.current?.reload(true)
     },
     { manual: true }
@@ -111,7 +112,7 @@ export default function Knowledge() {
             disabled={item.status === 'pending'}
             onClick={async () => {
               await reindexKnowledgeDocument(item.id)
-              message.success('已提交索引任务')
+              Message.success('已提交索引任务')
               actionRef.current?.reload()
             }}
           >
@@ -123,7 +124,7 @@ export default function Knowledge() {
             title="确认删除此文档？"
             onConfirm={async () => {
               await deleteKnowledgeDocument(item.id)
-              message.success('文档已删除')
+              Message.success('文档已删除')
               actionRef.current?.reload()
             }}
           >

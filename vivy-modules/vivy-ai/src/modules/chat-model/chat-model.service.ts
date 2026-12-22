@@ -5,17 +5,17 @@ import { nanoid } from 'nanoid'
 import { paginate } from 'nestjs-typeorm-paginate'
 import type { Pagination } from 'nestjs-typeorm-paginate'
 import { Brackets, Repository } from 'typeorm'
-import type { CreateModelDto, ListModelDto, UpdateModelDto } from './dto/model.dto.js'
-import { AiModel } from './entities/ai-model.entity.js'
-import { ModelConnectionService } from './model-connection.service.js'
-import type { ModelTestMode, ModelTestResult, ModelView } from './model.types.js'
+import { ChatModelConnectionService } from './chat-model-connection.service.js'
+import type { ChatModelTestMode, ChatModelTestResult, ChatModelView } from './chat-model.types.js'
+import type { CreateChatModelDto, ListChatModelDto, UpdateChatModelDto } from './dto/chat-model.dto.js'
+import { AiChatModel } from './entities/ai-chat-model.entity.js'
 
 /**
  * 提取管理端允许展示的模型字段
  * @param model 模型实体
  * @returns 不含接口密钥的模型配置
  */
-function modelView(model: AiModel): ModelView {
+function modelView(model: AiChatModel): ChatModelView {
   return {
     id: model.id,
     provider: model.provider,
@@ -33,14 +33,14 @@ function modelView(model: AiModel): ModelView {
 }
 
 /**
- * AI模型管理
+ * 智能体模型
  */
 @Injectable()
-export class ModelService {
+export class ChatModelService {
   constructor(
-    @InjectRepository(AiModel)
-    private modelRepository: Repository<AiModel>,
-    private modelConnectionService: ModelConnectionService
+    @InjectRepository(AiChatModel)
+    private modelRepository: Repository<AiChatModel>,
+    private modelConnectionService: ChatModelConnectionService
   ) {}
 
   /**
@@ -48,7 +48,7 @@ export class ModelService {
    * @param query 查询条件
    * @returns 脱敏的模型分页
    */
-  async list(query: ListModelDto): Promise<Pagination<ModelView>> {
+  async list(query: ListChatModelDto): Promise<Pagination<ChatModelView>> {
     const builder = this.modelRepository
       .createQueryBuilder('model')
       .addSelect('model.secretKey')
@@ -75,7 +75,7 @@ export class ModelService {
    * @param id 模型ID
    * @returns 脱敏的模型配置
    */
-  async info(id: string): Promise<ModelView> {
+  async info(id: string): Promise<ChatModelView> {
     return modelView(await this.find(id))
   }
 
@@ -84,7 +84,7 @@ export class ModelService {
    * @param data 模型连接配置
    * @returns 新增模型ID
    */
-  async add(data: CreateModelDto): Promise<{ id: string }> {
+  async add(data: CreateChatModelDto): Promise<{ id: string }> {
     const id = nanoid()
     await this.modelRepository.insert({
       id,
@@ -105,7 +105,7 @@ export class ModelService {
    * @param id 模型ID
    * @param data 需要更新的字段，未提供或为null时沿用已有配置
    */
-  async update(id: string, data: UpdateModelDto): Promise<void> {
+  async update(id: string, data: UpdateChatModelDto): Promise<void> {
     const result = await this.modelRepository.update(id, {
       provider: data.provider ?? undefined,
       vendor: data.vendor ?? undefined,
@@ -134,7 +134,7 @@ export class ModelService {
    * @param mode 流式文本或工具调用
    * @returns 脱敏的连接测试结果
    */
-  async test(id: string, mode: ModelTestMode): Promise<ModelTestResult> {
+  async test(id: string, mode: ChatModelTestMode): Promise<ChatModelTestResult> {
     return this.modelConnectionService.test(await this.find(id), mode)
   }
 
@@ -143,7 +143,7 @@ export class ModelService {
    * @param id 模型ID
    * @returns 模型实体，不存在时抛出业务异常
    */
-  async find(id: string): Promise<AiModel> {
+  async find(id: string): Promise<AiChatModel> {
     const model = await this.modelRepository
       .createQueryBuilder('model')
       .addSelect('model.secretKey')

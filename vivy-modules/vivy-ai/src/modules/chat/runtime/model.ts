@@ -3,9 +3,9 @@ import type { BaseMessage } from '@langchain/core/messages'
 import { AIMessage } from '@langchain/core/messages'
 import { ChatDeepSeek } from '@langchain/deepseek'
 import { ChatOpenAI } from '@langchain/openai'
-import type { AiModel } from '../../model/entities/ai-model.entity.js'
+import type { AiChatModel } from '../../chat-model/entities/ai-chat-model.entity.js'
 
-export type AgentModelConfig = Pick<AiModel, 'modelCode' | 'baseUrl' | 'secretKey'> & {
+export type AgentModelConfig = Pick<AiChatModel, 'modelCode' | 'baseUrl' | 'secretKey'> & {
   provider: 'openai' | 'anthropic' | 'deepseek'
 }
 
@@ -31,7 +31,6 @@ export function createAgentModel(config: AgentModelConfig) {
     return new ChatDeepSeek({
       ...common,
       configuration,
-      streamUsage: false,
     })
   }
 
@@ -39,7 +38,6 @@ export function createAgentModel(config: AgentModelConfig) {
     ...common,
     configuration,
     useResponsesApi: false,
-    streamUsage: false,
   })
 }
 

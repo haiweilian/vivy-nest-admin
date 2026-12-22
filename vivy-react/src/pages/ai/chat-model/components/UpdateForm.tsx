@@ -8,16 +8,16 @@ import {
 } from '@ant-design/pro-components'
 import { useModel, useRequest } from '@umijs/max'
 import { useCallback, useEffect, useRef } from 'react'
-import { addModel, infoModel, updateModel } from '@/apis/ai/model'
-import type { AiModel, CreateModelParams } from '@/apis/ai/model'
-import { MODEL_PROVIDER_OPTIONS } from './constants'
+import { addChatModel, infoChatModel, updateChatModel } from '@/apis/ai/chat-model'
+import type { ChatModel, CreateChatModelParams } from '@/apis/ai/chat-model'
+import { CHAT_MODEL_PROVIDER_OPTIONS } from './constants'
 
-interface UpdateFormProps extends DrawerFormProps<CreateModelParams> {
-  record?: AiModel
+interface UpdateFormProps extends DrawerFormProps<CreateChatModelParams> {
+  record?: ChatModel
 }
 
 const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
-  const formRef = useRef<ProFormInstance<CreateModelParams>>(undefined)
+  const formRef = useRef<ProFormInstance<CreateChatModelParams>>(undefined)
 
   /**
    * 注册字典数据
@@ -29,10 +29,10 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
    * 获取初始化数据
    */
   const {
-    run: runInfoModel,
+    run: runInfoChatModel,
     loading,
     error,
-  } = useRequest(infoModel, {
+  } = useRequest(infoChatModel, {
     manual: true,
     onSuccess(data) {
       formRef.current?.setFieldsValue(data)
@@ -41,8 +41,8 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
 
   const handleInitial = useCallback(() => {
     formRef.current?.resetFields()
-    record && runInfoModel(record.id)
-  }, [record, runInfoModel])
+    record && runInfoChatModel(record.id)
+  }, [record, runInfoChatModel])
 
   useEffect(() => {
     if (open) handleInitial()
@@ -52,17 +52,17 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
    * 提交表单
    * @param values 表单值
    */
-  const handleSubmit = async ({ secretKey, ...values }: CreateModelParams) => {
+  const handleSubmit = async ({ secretKey, ...values }: CreateChatModelParams) => {
     const key = secretKey?.trim()
     if (record) {
-      await updateModel(record.id, key ? { ...values, secretKey: key } : values)
+      await updateChatModel(record.id, key ? { ...values, secretKey: key } : values)
       return
     }
-    await addModel({ ...values, secretKey: key! })
+    await addChatModel({ ...values, secretKey: key! })
   }
 
   return (
-    <DrawerForm<CreateModelParams>
+    <DrawerForm<CreateChatModelParams>
       {...props}
       open={open}
       formRef={formRef}
@@ -80,7 +80,7 @@ const UpdateForm: React.FC<UpdateFormProps> = ({ record, open, ...props }) => {
       <ProFormSelect
         name="provider"
         label="模型适配器"
-        options={MODEL_PROVIDER_OPTIONS}
+        options={CHAT_MODEL_PROVIDER_OPTIONS}
         initialValue="openai"
         rules={[{ required: true }]}
         tooltip="适配器决定调用协议；OpenAI兼容可接入支持该协议的模型服务。"

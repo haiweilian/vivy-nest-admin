@@ -6,10 +6,11 @@ import {
   PlusOutlined,
   SearchOutlined,
 } from '@ant-design/icons'
-import { Button, Input, message, Popconfirm, Space, Spin, theme, Tooltip } from 'antd'
+import { Button, Input, Popconfirm, Space, Spin, theme, Tooltip } from 'antd'
 import { useState } from 'react'
 import type { CSSProperties } from 'react'
 import type { AgentSession } from '@/apis/ai/chat'
+import { Message } from '@/components/App'
 import { formatDateTime, parseDateTime } from '@/utils/date'
 import './history.less'
 
@@ -50,7 +51,7 @@ export default function History(props: Props) {
       await props.onRename(editing, title.trim())
       setEditing('')
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '保存失败')
+      Message.error(error instanceof Error ? error.message : '保存失败')
     } finally {
       setSaving(false)
     }

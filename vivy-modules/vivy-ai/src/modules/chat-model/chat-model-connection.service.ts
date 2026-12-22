@@ -6,9 +6,9 @@ import { ChatDeepSeek } from '@langchain/deepseek'
 import { ChatOpenAI } from '@langchain/openai'
 import { Injectable } from '@nestjs/common'
 import { ServiceException } from '@vivy/core'
-import type { AiModel } from './entities/ai-model.entity.js'
-import { ModelProvider, ModelTestMode } from './model.types.js'
-import type { ModelTestResult } from './model.types.js'
+import { ChatModelProvider, ChatModelTestMode } from './chat-model.types.js'
+import type { ChatModelTestResult } from './chat-model.types.js'
+import type { AiChatModel } from './entities/ai-chat-model.entity.js'
 
 const TEST_TOOL_NAME = 'ai_connection_check'
 const TEST_TOOL = {
@@ -22,7 +22,7 @@ const TEST_TOOL = {
   },
 }
 
-function parseUsage(value: unknown): ModelTestResult['usage'] {
+function parseUsage(value: unknown): ChatModelTestResult['usage'] {
   if (
     value &&
     typeof value === 'object' &&
@@ -69,17 +69,17 @@ function connectionError(error: unknown): { errorCode: string; errorMessage: str
  * 模型连接测试，限制请求超时、重试和输出长度
  */
 @Injectable()
-export class ModelConnectionService {
+export class ChatModelConnectionService {
   /**
    * 使用已保存配置验证文本流或工具调用
    * @param config 已保存的模型连接信息
    * @param mode 流式文本或工具调用
    * @returns 耗时、用量和脱敏错误，不回传供应商原始异常
    */
-  async test(config: AiModel, mode: ModelTestMode): Promise<ModelTestResult> {
+  async test(config: AiChatModel, mode: ChatModelTestMode): Promise<ChatModelTestResult> {
     const startedAt = Date.now()
     const signal = AbortSignal.timeout(30_000)
-    const result: ModelTestResult = {
+    const result: ChatModelTestResult = {
       success: false,
       mode,
       latencyMs: 0,
@@ -91,11 +91,11 @@ export class ModelConnectionService {
     try {
       const model = this.createTestModel(config)
       const runnable =
-        mode === ModelTestMode.TOOL ? model.bindTools([TEST_TOOL], { tool_choice: TEST_TOOL_NAME }) : model
+        mode === ChatModelTestMode.TOOL ? model.bindTools([TEST_TOOL], { tool_choice: TEST_TOOL_NAME }) : model
       const stream = await runnable.stream(
         [
           new HumanMessage(
-            mode === ModelTestMode.TOOL
+            mode === ChatModelTestMode.TOOL
               ? '请调用 ai_connection_check 工具，将 message 设为“连接成功”。'
               : '请用中文简短回复“连接成功”。'
           ),
@@ -109,7 +109,7 @@ export class ModelConnectionService {
       }
       result.response = message?.text.slice(0, 2000) ?? ''
       result.usage = parseUsage(message?.usage_metadata)
-      if (mode === ModelTestMode.TOOL) {
+      if (mode === ChatModelTestMode.TOOL) {
         const calls = message?.tool_calls ?? []
         const valid =
           calls.length === 1 &&
@@ -144,7 +144,7 @@ export class ModelConnectionService {
   }
 
   /** 为连接测试创建模型；实际业务的调用参数由各调用方设置。 */
-  private createTestModel(config: AiModel): BaseChatModel {
+  private createTestModel(config: AiChatModel): BaseChatModel {
     const options = {
       model: config.modelCode,
       apiKey: config.secretKey,
@@ -154,20 +154,18 @@ export class ModelConnectionService {
       temperature: 0,
     }
     switch (config.provider) {
-      case ModelProvider.OPENAI:
+      case ChatModelProvider.OPENAI:
         return new ChatOpenAI({
           ...options,
           configuration: { baseURL: config.baseUrl },
           useResponsesApi: false,
-          streamUsage: false,
         })
-      case ModelProvider.DEEPSEEK:
+      case ChatModelProvider.DEEPSEEK:
         return new ChatDeepSeek({
           ...options,
           configuration: { baseURL: config.baseUrl },
-          streamUsage: false,
         })
-      case ModelProvider.ANTHROPIC:
+      case ChatModelProvider.ANTHROPIC:
         return new ChatAnthropic({ ...options, anthropicApiUrl: config.baseUrl })
       default:
         throw new ServiceException('模型适配器不受支持')

@@ -1,7 +1,8 @@
 import { CopyOutlined, ReloadOutlined } from '@ant-design/icons'
-import { Alert, Button, message, Space, Tooltip } from 'antd'
+import { Alert, Button, Space, Tooltip } from 'antd'
 import { memo } from 'react'
 import type { AgentMessage } from '@/apis/ai/chat'
+import { Message } from '@/components/App'
 
 interface Props {
   value: AgentMessage
@@ -19,9 +20,9 @@ export default memo(function Footer({ value, retryDisabled, onRetry }: Props) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
-      message.success('已复制')
+      Message.success('已复制')
     } catch {
-      message.error('复制失败，请手动选择正文')
+      Message.error('复制失败，请手动选择正文')
     }
   }
 
