@@ -14,7 +14,7 @@ export class DateUtils {
    * @default new Date()
    * @returns 返回 yyyy-MM-dd 格式的日期
    */
-  static formatDate(date?: Date | number): string {
+  static formatDate(date?: Date | number | string): string {
     return format(date || new Date(), DateUtils.DATE_FORMAT)
   }
 
@@ -24,7 +24,7 @@ export class DateUtils {
    * @default Date 当前时间
    * @returns 返回 yyyy-MM-dd HH:mm:ss 格式的日期时间
    */
-  static formatDateTime(date?: Date | number): string {
+  static formatDateTime(date?: Date | number | string): string {
     return format(date || new Date(), DateUtils.DATETIME_FORMAT)
   }
 }

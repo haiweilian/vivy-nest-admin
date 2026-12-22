@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { DateUtils, ServiceException } from '@vivy/core'
 import type { Pagination } from 'nestjs-typeorm-paginate'
-import type { Repository } from 'typeorm'
+import type { Repository, SelectQueryBuilder } from 'typeorm'
 import { AiChatRun } from '../chat/entities/ai-chat-run.entity.js'
 import { AiChatSession } from '../chat/entities/ai-chat-session.entity.js'
 import { AiChatModel } from '../chat-model/entities/ai-chat-model.entity.js'
@@ -19,7 +19,6 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const MAX_RANGE_DAYS = 180
 const TOKEN_VALUE_PATTERN = '^[0-9]+(\\.[0-9]+)?$'
 
-/** 读取 JSON 中合法数值 Token 的表达式 */
 function tokenValue(key: string) {
   return `(CASE WHEN jsonb_typeof(run.usage) = 'object' AND (run.usage ->> '${key}') ~ '${TOKEN_VALUE_PATTERN}' THEN (run.usage ->> '${key}')::numeric ELSE 0 END)`
 }
@@ -40,7 +39,7 @@ interface RawSessionRow {
   outputTokens: string | number
   totalTokens: string | number
   avgDurationMs: string | number | null
-  lastActiveAt: unknown
+  lastActiveAt: Date | string | null
 }
 
 interface RawModelUsageRow {
@@ -52,21 +51,10 @@ interface RawModelUsageRow {
   totalTokens: string | number
 }
 
-/** 严格解析 yyyy-MM-dd HH:mm:ss */
 function parseDateTime(value: string) {
-  const [datePart, timePart] = value.split(' ')
-  const [year, month, day] = datePart.split('-').map(Number)
-  const [hour, minute, second] = timePart.split(':').map(Number)
-  const date = new Date(year, month - 1, day, hour, minute, second, 0)
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day ||
-    date.getHours() !== hour ||
-    date.getMinutes() !== minute ||
-    date.getSeconds() !== second
-  ) {
-    throw new ServiceException('统计时间无效')
+  const date = new Date(value.replace(' ', 'T'))
+  if (Number.isNaN(date.getTime()) || DateUtils.formatDateTime(date) !== value) {
+    throw new ServiceException('统计时间无效，请使用 YYYY-MM-DD HH:mm:ss 格式')
   }
   return date
 }
@@ -74,16 +62,6 @@ function parseDateTime(value: string) {
 function toNumber(value: unknown) {
   const number = Number(value ?? 0)
   return Number.isFinite(number) ? number : 0
-}
-
-function toDateTime(value: unknown): string | null {
-  if (!value) return null
-  if (value instanceof Date) return DateUtils.formatDateTime(value)
-  if (typeof value === 'string') {
-    const date = new Date(value)
-    return Number.isNaN(date.getTime()) ? value : DateUtils.formatDateTime(date)
-  }
-  return null
 }
 
 function toSuccessRate(completed: number, failed: number, cancelled: number): number | null {
@@ -109,8 +87,9 @@ export class ChatStatisticsService {
    * @returns 指标卡汇总
    */
   async overview(query: ChatStatisticsQueryDto): Promise<ChatStatisticsOverview> {
-    const builder = await this.runQuery(query)
-    const row = await builder
+    const base = this.runQuery(query)
+    const row = await base
+      .clone()
       .select('COUNT(DISTINCT run.session_id)', 'sessionCount')
       .addSelect("SUM(CASE WHEN run.status = 'completed' THEN 1 ELSE 0 END)", 'completedRuns')
       .addSelect("SUM(CASE WHEN run.status = 'failed' THEN 1 ELSE 0 END)", 'failedRuns')
@@ -121,7 +100,7 @@ export class ChatStatisticsService {
       .addSelect(AVG_DURATION_MS, 'avgDurationMs')
       .getRawOne<Record<string, unknown>>()
 
-    const modelRows = await this.modelUsageRows(query)
+    const modelRows = await this.modelUsageRows(base)
     const modelTokens: ChatStatisticsModelUsage[] = modelRows
       .map((item) => ({
         modelId: item.modelId ? String(item.modelId) : '',
@@ -155,7 +134,7 @@ export class ChatStatisticsService {
    * @returns 会话统计分页
    */
   async sessions(query: ChatStatisticsQueryDto): Promise<Pagination<ChatStatisticsSession>> {
-    const base = await this.runQuery(query)
+    const base = this.runQuery(query)
     const page = query.page || 1
     const limit = query.limit || 10
 
@@ -192,7 +171,7 @@ export class ChatStatisticsService {
     }
 
     const modelRows = await this.modelUsageRows(
-      query,
+      base,
       rows.map((row) => String(row.sessionId))
     )
     const modelsBySession = new Map<string, ChatStatisticsSessionModel[]>()
@@ -231,7 +210,7 @@ export class ChatStatisticsService {
         totalTokens: toNumber(row.totalTokens),
         successRate: toSuccessRate(completedRuns, failedRuns, cancelledRuns),
         avgDurationMs: row.avgDurationMs == null ? null : Math.round(toNumber(row.avgDurationMs)),
-        lastActiveAt: toDateTime(row.lastActiveAt),
+        lastActiveAt: row.lastActiveAt == null ? null : DateUtils.formatDateTime(row.lastActiveAt),
       }
     })
 
@@ -266,12 +245,16 @@ export class ChatStatisticsService {
 
   /**
    * 按模型汇总 Token 消耗，可按会话ID限定范围
-   * @param query 筛选条件
+   * @param base 运行统计基础查询
    * @param sessionIds 会话ID列表
    */
-  private async modelUsageRows(query: ChatStatisticsQueryDto, sessionIds?: string[]): Promise<RawModelUsageRow[]> {
+  private async modelUsageRows(
+    base: SelectQueryBuilder<AiChatRun>,
+    sessionIds?: string[]
+  ): Promise<RawModelUsageRow[]> {
     if (sessionIds && !sessionIds.length) return []
-    const builder = (await this.runQuery(query))
+    const builder = base
+      .clone()
       .select('run.model_id', 'modelId')
       .addSelect("COALESCE(model.model_name, run.model_id, '未知模型')", 'modelName')
       .addSelect(INPUT_TOKENS, 'inputTokens')
@@ -291,12 +274,12 @@ export class ChatStatisticsService {
    */
   private range(query: ChatStatisticsQueryDto): { startTime: string; endTime: string } {
     const now = new Date()
-    const startTime = query.startTime ?? DateUtils.formatDateTime(new Date(now.getTime() - 6 * DAY_MS))
-    const endTime = query.endTime ?? DateUtils.formatDateTime(now)
-    const start = parseDateTime(startTime)
-    const end = parseDateTime(endTime)
-    if (start.getTime() >= end.getTime()) throw new ServiceException('开始时间必须早于结束时间')
-    if (end.getTime() - start.getTime() > MAX_RANGE_DAYS * DAY_MS) {
+    const startTime = query.startTime?.trim() || DateUtils.formatDateTime(now.getTime() - 6 * DAY_MS)
+    const endTime = query.endTime?.trim() || DateUtils.formatDateTime(now)
+    const start = parseDateTime(startTime).getTime()
+    const end = parseDateTime(endTime).getTime()
+    if (start >= end) throw new ServiceException('开始时间必须早于结束时间')
+    if (end - start > MAX_RANGE_DAYS * DAY_MS) {
       throw new ServiceException('统计时间跨度不能超过180天')
     }
     return { startTime, endTime }
@@ -306,7 +289,7 @@ export class ChatStatisticsService {
    * 构建运行统计基础查询
    * @param query 筛选条件
    */
-  private async runQuery(query: ChatStatisticsQueryDto) {
+  private runQuery(query: ChatStatisticsQueryDto) {
     const { startTime, endTime } = this.range(query)
     const builder = this.runRepository
       .createQueryBuilder('run')
