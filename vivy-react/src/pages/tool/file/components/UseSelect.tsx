@@ -27,8 +27,8 @@ const UseSelect: React.FC<{
     <ProFormSelect
       name="fileUse"
       label="文件用途"
-      required
-      rules={[{ required: true }]}
+      placeholder="默认通用"
+      rules={[{ max: 100 }]}
       fieldProps={{
         options: options.map((item) => ({ label: item, value: item })),
         showSearch: true,
@@ -38,6 +38,7 @@ const UseSelect: React.FC<{
               <Space style={{ padding: '0px 2px' }}>
                 <Input
                   placeholder="新增文件用途"
+                  maxLength={100}
                   ref={inputRef}
                   value={name}
                   onChange={onNameChange}

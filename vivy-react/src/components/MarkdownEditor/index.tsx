@@ -238,7 +238,8 @@ export function MarkdownEditor({
           const data = new FormData()
           data.append('path', 'base')
           data.append('file', file)
-          return uploadFile(data, signal)
+          const { fileUrl } = await uploadFile(data, signal)
+          return fileUrl
         },
         onError: (error) => message.error(error.message || '图片上传失败'),
       }),

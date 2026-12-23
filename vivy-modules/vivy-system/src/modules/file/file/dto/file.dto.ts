@@ -1,7 +1,5 @@
-import { OmitType } from '@nestjs/mapped-types'
 import { PaginateDto } from '@vivy/core'
 import { Allow } from 'class-validator'
-import { SysFile } from '../entities/sys-file.entity.js'
 
 /**
  * 查询文件
@@ -15,13 +13,3 @@ export class ListFileDto extends PaginateDto {
   @Allow()
   fileUrl?: string
 }
-
-/**
- * 添加文件
- */
-export class CreateFileDto extends OmitType(SysFile, ['fileId'] as const) {}
-
-/**
- * 更新文件
- */
-export class UpdateFileDto extends OmitType(SysFile, ['fileId'] as const) {}

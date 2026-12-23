@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core'
 import { NestExpressApplication } from '@nestjs/platform-express'
 import { ConfigService } from '@vivy/config'
 import { NestLogger } from '@vivy/logger'
+import type { DiskStorageOptions } from '@vivy/storage'
 import { SwaggerService } from '@vivy/swagger'
 import { AppModule } from './app.module.js'
 
@@ -18,11 +19,12 @@ async function bootstrap() {
   const config = app.get(ConfigService)
   const name = config.get<string>('app.name')
   const port = config.get<number>('app.port')
+  const { path, prefix } = config.get<DiskStorageOptions>('storage.disk')
 
   app.useLogger(app.get(NestLogger))
   app.useBodyParser('json', { limit: '10mb' })
   app.enableShutdownHooks()
-  app.useStaticAssets(config.get('upload.path'), { prefix: config.get('upload.prefix') })
+  app.useStaticAssets(path, { prefix })
 
   const swagger = new SwaggerService(app, config.get('swagger'))
   swagger.setup()

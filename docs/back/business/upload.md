@@ -10,10 +10,11 @@
 
 ```yaml
 # vivy-modules/vivy-system/src/config/config.yaml
-upload:
-  path: ${{ PWD }}/uploads
-  prefix: /uploads
-  domain: http://localhost:${{ app.port }}
+storage:
+  disk:
+    path: ${{ CWD }}/uploads
+    prefix: /uploads
+    domain: http://localhost:${{ app.port }}
 ```
 
 把上传的文件作为静态文件响应。
@@ -22,98 +23,54 @@ upload:
 // vivy-modules/vivy-system/src/main.ts
 async function bootstrap() {
   // ...
-  app.useStaticAssets(config.get('upload.path'), { prefix: config.get('upload.prefix') })
+  const { path, prefix } = config.get<DiskStorageOptions>('storage.disk')
+  app.useStaticAssets(path, { prefix })
   // ...
 }
 ```
 
-### OSS上传
+### S3 兼容存储
 
-在配置文件中配置 OSS 上传信息。
+阿里云 OSS 和火山引擎 TOS 共用 `S3StorageAdapter`。在 `storage.s3` 里填写存储桶所在地域的 S3 兼容端点，`domain` 用于生成返回给前端的文件地址。以下以阿里云 OSS 北京地域为例。
 
 ```yaml
 # vivy-modules/vivy-system/src/config/config.yaml
-uploadOss:
-  region: oss-cn-beijing
-  bucket: vivy-nest-admin
-  accessKeyId: ${{ ACCESS_KEY_ID }}
-  accessKeySecret: ${{ ACCESS_KEY_SECRET }}
-  authorizationV4: true
-  domain: https://vivy-nest-admin.oss-cn-beijing.aliyuncs.com
+storage:
+  s3:
+    endpoint: https://s3.oss-cn-beijing.aliyuncs.com
+    region: cn-beijing
+    bucket: vivy-nest-admin
+    credentials:
+      accessKeyId: ${{ ACCESS_KEY_ID }}
+      secretAccessKey: ${{ ACCESS_KEY_SECRET }}
+    forcePathStyle: false
+    domain: https://vivy-nest-admin.oss-cn-beijing.aliyuncs.com
 ```
 
-自定义存储实现，改为 OSS 存储。
+使用火山引擎 TOS 北京地域时，`endpoint` 填 `https://tos-s3-cn-beijing.volces.com`，`region` 填 `cn-beijing`，`forcePathStyle` 保持为 `false`。同时填入 TOS 的存储桶、访问凭证和对外访问对象的地址。
+
+- [阿里云 OSS 的 S3 兼容配置](https://help.aliyun.com/zh/oss/developer-reference/use-aws-sdks-to-access-oss)
+- [火山引擎 TOS 的 S3 兼容配置](https://docs.volcengine.com/docs/torch-object-storage/accessing-tos-using-awss-3-sdk?lang=zh)
+
+系统在 `AppModule` 中注册全局存储模块，默认使用本地磁盘。使用 S3 兼容存储时，在应用入口替换存储适配器。HTTP 上传和后台代码会使用同一个存储实现。
 
 ```ts
-// vivy-modules/vivy-system/src/modules/file/file.module.ts
-@Module({
-  imports: [
-    MulterModule.registerAsync({
-      useFactory: (config: ConfigService) => ({
-        storage: multerOssStorage(config.get<UploadOssOptions>('uploadOss')),
-      }),
-      inject: [ConfigService],
-    }),
-  ]
+// vivy-modules/vivy-system/src/app.module.ts
+import { ConfigService } from '@vivy/config'
+import { S3StorageAdapter, StorageModule, type S3StorageOptions } from '@vivy/storage'
+
+// AppModule 的 imports 中
+StorageModule.forRootAsync({
+  useFactory(config: ConfigService) {
+    return {
+      adapter: new S3StorageAdapter(config.get<S3StorageOptions>('storage.s3')),
+    }
+  },
+  inject: [ConfigService],
 })
-```
-
-## 拦截器
-
-使用 Multer 插件上传，默认只支持 multipart/form-data 格式。但有时我们只能接收别的格式，比如 base64 编码图片。
-我们需要先把 base64 编码的图片转为 Multer 支持的格式，这样后续的上传流程和逻辑就可以不用改变。
-
-### Base64FileInterceptor
-
-把 base64 转为 multipart/form-data 格式。
-
-```ts
-@Controller('files')
-export class FileController {
-  @Post('upload-base64')
-  @UseInterceptors(Base64FileInterceptor, FileInterceptor('file'))
-  async uploadBase64(@UploadedFile() file: Express.Multer.File, @UploadFileUrl() url: string): Promise<AjaxResult> {
-    console.log(url, file)
-    return AjaxResult.success(url)
-  }
-}
-```
-
-## 装饰器
-
-通过指定的装饰器获取文件访问地址。
-
-### @UploadFileUrl()
-
-```ts
-import { UploadFileUrl } from '../upload/upload.decorator'
-export class FileController {
-  @Post('upload')
-  @UseInterceptors(FileInterceptor('file'))
-  async upload(@UploadFileUrl() url: string): Promise<AjaxResult> {
-    console.log(url)
-    // '/uploads/1723965589601fc7229032d084cf4a39ad492507bbe51.png'
-  }
-}
-```
-
-### @UploadFileUrls()
-
-```ts
-import { UploadFileUrls } from '../upload/upload.decorator'
-export class FileController {
-  @Post('uploads')
-  @UseInterceptors(FilesInterceptor('files'))
-  async uploads(@UploadFileUrls() urls: string[]): Promise<AjaxResult> {
-    console.log(urls)
-    // [
-    //   '/uploads/1723965589601fc7229032d084cf4a39ad492507bbe51.png',
-    //   '/uploads/1723797787911ce4b6fe1c4c848189e0ca5330f607b65.png'
-    // ]
-  }
-}
 ```
 
 ## 相关源码
 
 - https://github.com/haiweilian/vivy-nest-admin/tree/main/vivy-modules/vivy-system/src/modules/file
+- https://github.com/haiweilian/vivy-nest-admin/tree/main/vivy-common/vivy-common-storage

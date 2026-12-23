@@ -1,0 +1,8 @@
+export * from './storage.interface.js'
+export * from './storage.module.js'
+export { Base64FileInterceptor } from './interceptors/base64.interceptor.js'
+export { StorageService } from './storage.service.js'
+export { InvalidStoragePathError } from './storage.utils.js'
+export type { MediaDimensions } from './media-dimensions.js'
+export * from './adapters/disk.adapter.js'
+export * from './adapters/s3.adapter.js'

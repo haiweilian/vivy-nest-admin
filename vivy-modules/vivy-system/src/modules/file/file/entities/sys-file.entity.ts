@@ -1,5 +1,5 @@
 import { BaseBusinessEntity } from '@vivy/core'
-import { IsInt, IsNotEmpty, MaxLength } from 'class-validator'
+import { IsInt, IsNotEmpty, IsOptional, Max, MaxLength, Min } from 'class-validator'
 import { Entity, Column, PrimaryGeneratedColumn } from 'typeorm'
 
 /**
@@ -64,4 +64,28 @@ export class SysFile extends BaseBusinessEntity {
   @MaxLength(100)
   @IsNotEmpty()
   fileType: string
+
+  @Column({
+    name: 'file_width',
+    type: 'int',
+    nullable: true,
+    comment: '媒体宽度（像素）',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  fileWidth: number | null
+
+  @Column({
+    name: 'file_height',
+    type: 'int',
+    nullable: true,
+    comment: '媒体高度（像素）',
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  fileHeight: number | null
 }

@@ -2,7 +2,7 @@ import { type DrawerFormProps, type ProFormInstance, DrawerForm, ProFormUploadBu
 import { useRequest } from '@umijs/max'
 import { UploadFile } from 'antd'
 import { useEffect, useRef, useState } from 'react'
-import { addFile, fileUseOptions, uploadFile } from '@/apis/file'
+import { fileUseOptions, uploadFile } from '@/apis/file'
 import UseSelect from './UseSelect'
 
 const UploadForm: React.FC<DrawerFormProps> = ({ open, ...props }) => {
@@ -26,20 +26,12 @@ const UploadForm: React.FC<DrawerFormProps> = ({ open, ...props }) => {
    * 提交表单
    * @param values 表单值
    */
-  const handleSubmit = async (values: { fileUse: string; files: UploadFile[] }) => {
+  const handleSubmit = async (values: { fileUse?: string; files: UploadFile[] }) => {
     const data = new FormData()
-    const file = values.files[0]
     data.append('path', 'base')
-    data.append('file', file.originFileObj!)
-    const url = await uploadFile(data)
-    const originFile = file.originFileObj!
-    await addFile({
-      fileUrl: url,
-      fileUse: values.fileUse,
-      fileSize: originFile.size,
-      fileType: originFile.type,
-      fileName: originFile.name,
-    })
+    if (values.fileUse) data.append('fileUse', values.fileUse)
+    data.append('file', values.files[0].originFileObj!)
+    await uploadFile(data)
   }
 
   return (

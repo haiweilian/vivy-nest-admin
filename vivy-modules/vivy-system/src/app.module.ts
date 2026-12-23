@@ -10,6 +10,7 @@ import { ExcelModule } from '@vivy/excel'
 import { LoggerModule, TypeORMLogger, LoggerOptions } from '@vivy/logger'
 import { MybatisModule } from '@vivy/mybatis'
 import { SecurityModule, SecurityOptions } from '@vivy/security'
+import { DiskStorageAdapter, StorageModule, type DiskStorageOptions } from '@vivy/storage'
 
 import { AppController } from './app.controller.js'
 import { AppService } from './app.service.js'
@@ -74,6 +75,14 @@ import { SystemModule } from './modules/system/system.module.js'
     SecurityModule.forRootAsync({
       useFactory(config: ConfigService) {
         return config.get<SecurityOptions>('security')
+      },
+      inject: [ConfigService],
+    }),
+    StorageModule.forRootAsync({
+      useFactory(config: ConfigService) {
+        return {
+          adapter: new DiskStorageAdapter(config.get<DiskStorageOptions>('storage.disk')),
+        }
       },
       inject: [ConfigService],
     }),

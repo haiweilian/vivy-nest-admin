@@ -1,6 +1,6 @@
 import { request } from '@umijs/max'
 import { ContentTypeEnum, RequestEnum } from '@/enums/httpEnum'
-import { CreateFileParams, ListFileParams, FileModel } from './model'
+import type { ListFileParams, FileModel, UploadBase64Params } from './model'
 export * from './model'
 
 /**
@@ -10,16 +10,6 @@ export function listFile(params: ListFileParams) {
   return request<Pagination<FileModel>>(`/files`, {
     method: RequestEnum.GET,
     params,
-  })
-}
-
-/**
- * 添加文件
- */
-export function addFile(params: CreateFileParams | CreateFileParams[]) {
-  return request(`/files`, {
-    method: RequestEnum.POST,
-    data: params,
   })
 }
 
@@ -36,7 +26,7 @@ export function fileUseOptions() {
  * 单个文件上传
  */
 export function uploadFile(data: FormData, signal?: AbortSignal) {
-  return request<string>(`/files/upload`, {
+  return request<FileModel>(`/files/upload`, {
     method: RequestEnum.POST,
     data,
     signal,
@@ -50,7 +40,7 @@ export function uploadFile(data: FormData, signal?: AbortSignal) {
  * 多个文件上传
  */
 export function uploadFiles(data: FormData) {
-  return request<string[]>(`/files/uploads`, {
+  return request<FileModel[]>(`/files/uploads`, {
     method: RequestEnum.POST,
     data,
     headers: {
@@ -62,8 +52,8 @@ export function uploadFiles(data: FormData) {
 /**
  * Base64文件上传
  */
-export function uploadBase64(data: Record<string, string>) {
-  return request<string>(`/files/upload-base64`, {
+export function uploadBase64(data: UploadBase64Params) {
+  return request<FileModel>(`/files/upload-base64`, {
     method: RequestEnum.POST,
     data,
   })

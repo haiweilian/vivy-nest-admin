@@ -44,6 +44,7 @@
     "@vivy/logger": "workspace:*",
     "@vivy/mybatis": "workspace:*",
     "@vivy/security": "workspace:*",
+    "@vivy/storage": "workspace:*",
     "@vivy/swagger": "workspace:*",
     "bull": "^4.16.5",
     "class-transformer": "^0.5.1",

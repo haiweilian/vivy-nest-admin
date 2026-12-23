@@ -1,11 +1,12 @@
 import { Body, Controller, Get, Post, Query, UploadedFile, UploadedFiles, UseInterceptors } from '@nestjs/common'
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express'
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger'
-import { AjaxResult } from '@vivy/core'
+import { AjaxResult, UserName } from '@vivy/core'
 import { Log, OperType } from '@vivy/logger'
-import { Base64FileInterceptor } from '../upload/interceptor/base64.interceptor.js'
-import { UploadFileUrl, UploadFileUrls } from '../upload/upload.decorator.js'
-import { CreateFileDto, ListFileDto } from './dto/file.dto.js'
+import { Base64FileInterceptor, type UploadSource } from '@vivy/storage'
+import type { StoredUpload } from '../multer.storage.js'
+import { ListFileDto } from './dto/file.dto.js'
+import type { SysFile } from './entities/sys-file.entity.js'
 import { FileService } from './file.service.js'
 
 /**
@@ -29,16 +30,6 @@ export class FileController {
   }
 
   /**
-   * 添加文件
-   * @param file 文件信息
-   */
-  @Post()
-  @Log({ title: '文件管理', operType: OperType.INSERT })
-  async add(@Body() file: CreateFileDto | CreateFileDto[]): Promise<AjaxResult> {
-    return AjaxResult.success(await this.fileService.add(file))
-  }
-
-  /**
    * 文件用途选项
    * @returns 文件用途选项列表
    */
@@ -51,29 +42,50 @@ export class FileController {
    * 单个文件上传
    */
   @Post('upload')
+  @Log({ title: '文件管理', operType: OperType.INSERT, isSaveRequestData: false, isSaveResponseData: false })
   @UseInterceptors(FileInterceptor('file'))
-  async upload(@UploadedFile() file: Express.Multer.File, @UploadFileUrl() url: string): Promise<AjaxResult> {
-    console.log(url, file)
-    return AjaxResult.success(url)
+  async upload(
+    @UploadedFile() file: StoredUpload | undefined,
+    @Body('fileUse') fileUse: unknown,
+    @UserName() userName: string
+  ): Promise<AjaxResult<SysFile>> {
+    const [record] = await this.fileService.addUploads(file ? [file.storedFile] : [], fileUse, userName)
+    return AjaxResult.success(record)
   }
 
   /**
    * 多个文件上传
    */
   @Post('uploads')
+  @Log({ title: '文件管理', operType: OperType.INSERT, isSaveRequestData: false, isSaveResponseData: false })
   @UseInterceptors(FilesInterceptor('files'))
-  async uploads(@UploadedFiles() files: Express.Multer.File[], @UploadFileUrls() urls: string[]): Promise<AjaxResult> {
-    console.log(urls, files)
-    return AjaxResult.success(urls)
+  async uploads(
+    @UploadedFiles() files: StoredUpload[] = [],
+    @Body('fileUse') fileUse: unknown,
+    @UserName() userName: string
+  ): Promise<AjaxResult<SysFile[]>> {
+    return AjaxResult.success(
+      await this.fileService.addUploads(
+        files.map((file) => file.storedFile),
+        fileUse,
+        userName
+      )
+    )
   }
 
   /**
    * Base64文件上传
    */
   @Post('upload-base64')
+  @Log({ title: '文件管理', operType: OperType.INSERT, isSaveRequestData: false, isSaveResponseData: false })
   @UseInterceptors(Base64FileInterceptor, FileInterceptor('file'))
-  async uploadBase64(@UploadedFile() file: Express.Multer.File, @UploadFileUrl() url: string): Promise<AjaxResult> {
-    console.log(url, file)
-    return AjaxResult.success(url)
+  async uploadBase64(
+    @Body('file') base64File: UploadSource | undefined,
+    @UploadedFile() file: StoredUpload | undefined,
+    @Body('fileUse') fileUse: string | undefined,
+    @UserName() userName: string
+  ): Promise<AjaxResult<SysFile>> {
+    if (!Buffer.isBuffer(base64File?.content)) return this.upload(file, fileUse, userName)
+    return AjaxResult.success(await this.fileService.upload({ ...base64File, fileUse }, userName))
   }
 }

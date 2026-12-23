@@ -53,6 +53,12 @@ const File = () => {
       search: false,
     },
     {
+      title: '媒体尺寸',
+      search: false,
+      render: (_, record) =>
+        record.fileWidth && record.fileHeight ? `${record.fileWidth} × ${record.fileHeight}` : '—',
+    },
+    {
       title: '创建时间',
       dataIndex: 'createTime',
       search: false,

@@ -1,7 +1,7 @@
 /**
  * 文件信息
  */
-export interface FileModel {
+export interface FileModel extends BaseTimeEntity {
   /** 文件ID */
   fileId: number
 
@@ -19,6 +19,18 @@ export interface FileModel {
 
   /** 文件类型 */
   fileType: string
+
+  /** 媒体宽度（像素） */
+  fileWidth: number | null
+
+  /** 媒体高度（像素） */
+  fileHeight: number | null
+
+  /** 创建者 */
+  createBy: string | null
+
+  /** 更新者 */
+  updateBy: string | null
 }
 
 /**
@@ -44,12 +56,9 @@ export interface ListFileParams extends PaginateParams {
   fileType?: string
 }
 
-/**
- * 添加文件
- */
-export type CreateFileParams = Omit<FileModel, 'fileId'>
-
-/**
- * 更新文件
- */
-export type UpdateFileParams = Omit<FileModel, 'fileId'>
+/** Base64 文件上传 */
+export interface UploadBase64Params {
+  file: string
+  path?: string
+  fileUse?: string
+}

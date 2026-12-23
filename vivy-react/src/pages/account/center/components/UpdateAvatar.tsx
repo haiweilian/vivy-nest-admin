@@ -48,8 +48,8 @@ const UpdateAvatar: React.FC<{ profile: ProfileInfoResult }> = ({ profile }) => 
     try {
       setConfirmLoading(true)
       const file = cropper.getCroppedCanvas().toDataURL()
-      const avatar = await uploadBase64({ file, path: 'avatar' })
-      await updateAvatar({ avatar })
+      const { fileUrl } = await uploadBase64({ file, path: 'avatar', fileUse: '系统' })
+      await updateAvatar({ avatar: fileUrl })
       setAvatar(avatar)
       hideModal()
     } finally {

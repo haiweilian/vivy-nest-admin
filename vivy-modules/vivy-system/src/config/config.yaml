@@ -26,18 +26,21 @@ swagger:
     name: MIT
     url: https://github.com/haiweilian/vivy-nest-admin/blob/main/LICENSE
 
-# Upload 配置
-upload:
-  path: ${{ CWD }}/uploads
-  prefix: /uploads
-  domain: http://localhost:${{ app.port }}
+# Storage 配置
+storage:
+  # Disk Storage 配置
+  disk:
+    path: ${{ CWD }}/uploads
+    prefix: /uploads
+    domain: http://localhost:${{ app.port }}
 
-# Upload Oss 配置
-# https://help.aliyun.com/zh/oss/user-guide/upload-objects-to-oss/
-uploadOss:
-  region: oss-cn-beijing
-  bucket: vivy-nest-admin
-  accessKeyId: ${{ ACCESS_KEY_ID }}
-  accessKeySecret: ${{ ACCESS_KEY_SECRET }}
-  authorizationV4: true
-  domain: https://vivy-nest-admin.oss-cn-beijing.aliyuncs.com
+  # S3 兼容存储配置（以阿里云 OSS 为例）
+  s3:
+    endpoint: https://s3.oss-cn-beijing.aliyuncs.com
+    region: cn-beijing
+    bucket: vivy-nest-admin
+    credentials:
+      accessKeyId: ${{ ACCESS_KEY_ID }}
+      secretAccessKey: ${{ ACCESS_KEY_SECRET }}
+    forcePathStyle: false
+    domain: https://vivy-nest-admin.oss-cn-beijing.aliyuncs.com

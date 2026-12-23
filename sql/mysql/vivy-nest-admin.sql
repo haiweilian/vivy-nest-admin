@@ -665,6 +665,8 @@ CREATE TABLE `sys_file` (
   `file_name` varchar(500) COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件名称',
   `file_size` bigint NOT NULL COMMENT '文件大小',
   `file_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL COMMENT '文件类型',
+  `file_width` int DEFAULT NULL COMMENT '媒体宽度（像素）',
+  `file_height` int DEFAULT NULL COMMENT '媒体高度（像素）',
   `create_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '创建者',
   `create_time` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '创建时间',
   `update_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '更新者',
@@ -676,8 +678,8 @@ CREATE TABLE `sys_file` (
 -- Records of sys_file
 -- ----------------------------
 BEGIN;
-INSERT INTO `sys_file` VALUES (1, '系统', '/uploads/avatar/admin.png', 'admin.png', 30379, 'image/png', 'admin', sysdate(), 'admin', sysdate());
-INSERT INTO `sys_file` VALUES (2, '系统', '/uploads/avatar/test.png',  'admin.png', 30379, 'image/png', 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_file` VALUES (1, '系统', '/uploads/avatar/admin.png', 'admin.png', 30379, 'image/png', 280, 280, 'admin', sysdate(), 'admin', sysdate());
+INSERT INTO `sys_file` VALUES (2, '系统', '/uploads/avatar/test.png',  'admin.png', 30379, 'image/png', 280, 280, 'admin', sysdate(), 'admin', sysdate());
 COMMIT;
 
 -- ----------------------------
