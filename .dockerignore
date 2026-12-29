@@ -1,6 +1,6 @@
 .DS_Store
 *.tsbuildinfo
-lib
+out
 dist
 logs
 docker
@@ -8,7 +8,7 @@ node_modules
 
 **/.DS_Store
 **/*.tsbuildinfo
-**/lib
+**/out
 **/dist
 **/logs
 **/docker

@@ -11,5 +11,5 @@
     "vivy-modules/**/test/**/*.e2e-spec.ts",
     "vivy-common/**/src/**/*.spec.ts"
   ],
-  "exclude": ["node_modules", "**/lib", "**/dist"]
+  "exclude": ["node_modules", "**/out", "**/dist"]
 }

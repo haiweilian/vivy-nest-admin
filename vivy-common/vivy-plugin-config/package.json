@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "haiweilian <haiweilian@foxmail.com>",
   "homepage": "https://github.com/haiweilian/vivy-nest-admin",
-  "main": "./lib/index.js",
+  "main": "./out/index.js",
   "dependencies": {
     "handlebars": "^4.7.10",
     "yaml": "^2.9.1"

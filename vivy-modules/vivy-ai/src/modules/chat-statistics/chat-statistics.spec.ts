@@ -1,5 +1,5 @@
 import { ValidatorException } from '@vivy/core'
-import { ValidationPipe } from '@vivy/core/lib/pipes/validation.pipe.js'
+import { ValidationPipe } from '@vivy/core/out/pipes/validation.pipe.js'
 import { DataSource } from 'typeorm'
 import { describe, expect, it } from 'vitest'
 import { AiChatRun } from '../chat/entities/ai-chat-run.entity.js'

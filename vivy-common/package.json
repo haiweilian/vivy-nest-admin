@@ -8,8 +8,8 @@
   "scripts": {
     "dev": "tsc -b tsconfig.build.json --watch",
     "build": "tsc -b tsconfig.build.json && pnpm copy",
-    "clean": "rimraf */lib */*.tsbuildinfo",
-    "copy": "cpx vivy-common-core/src/assets/** vivy-common-core/lib/assets"
+    "clean": "rimraf */out */*.tsbuildinfo",
+    "copy": "cpx vivy-common-core/src/assets/** vivy-common-core/out/assets"
   },
   "devDependencies": {
     "cpx": "^1.5.0",

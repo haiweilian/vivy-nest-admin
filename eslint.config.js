@@ -5,7 +5,7 @@ export default [
   ...config,
   {
     ignores: [
-      '**/lib/',
+      '**/out/',
       '**/dist/',
       '**/coverage/',
       '**/.vitest/',
@@ -15,7 +15,6 @@ export default [
       '**/.umi/',
       '**/.umi-production/',
       '**/.vitepress/cache/',
-      'vivy-modules/vivy-system/types/mapper.d.ts',
     ],
   },
 ]

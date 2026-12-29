@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "haiweilian <haiweilian@foxmail.com>",
   "homepage": "https://github.com/haiweilian/vivy-nest-admin",
-  "main": "./lib/index.js",
+  "main": "./out/index.js",
   "dependencies": {
     "nest-winston": "^2.0.0",
     "winston": "^3.19.0",

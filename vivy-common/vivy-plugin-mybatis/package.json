@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "haiweilian <haiweilian@foxmail.com>",
   "homepage": "https://github.com/haiweilian/vivy-nest-admin",
-  "main": "./lib/index.js",
+  "main": "./out/index.js",
   "dependencies": {
     "chokidar": "^6.0.1",
     "fast-glob": "^3.3.3",

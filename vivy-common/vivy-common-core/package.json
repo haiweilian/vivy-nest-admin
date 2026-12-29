@@ -5,7 +5,7 @@
   "license": "MIT",
   "author": "haiweilian <haiweilian@foxmail.com>",
   "homepage": "https://github.com/haiweilian/vivy-nest-admin",
-  "main": "./lib/index.js",
+  "main": "./out/index.js",
   "dependencies": {
     "@modelcontextprotocol/server": "2.5.0",
     "@nestjs/mcp": "1.0.0",

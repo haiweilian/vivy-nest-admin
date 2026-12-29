@@ -4,17 +4,11 @@
 # Coverage directory
 coverage
 .vitest
-/vivy-modules/vivy-ai/test/config/config.local.yaml
 
 # Build Generate
-lib
-!/vivy-react/src/components/MarkdownEditor/SimpleEditor/lib/
+out
 dist
 *.tsbuildinfo
-
-# Docker
-docker/**/logs
-docker/**/data
 
 # Logs
 logs
@@ -28,7 +22,6 @@ yarn-error.log*
 .workbuddy
 .eslintcache
 .stylelintcache
-docs/.vitepress/cache
 
 # Dependency directories
 node_modules

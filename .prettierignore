@@ -1,5 +1,4 @@
-lib
-!/vivy-react/src/components/MarkdownEditor/SimpleEditor/lib/
+out
 dist
 assets
 public

@@ -205,7 +205,7 @@ function isExcludedDir(rel: string, name: string): boolean {
   if (rel === RENAME_SCRIPT_DIR) return true
   if (rel === 'docs/.vitepress/cache' || rel === 'docs/.vitepress/dist') return true
   if (/^docker\/[^/]+\/(?:data|logs)$/.test(rel)) return true
-  if (name === 'lib' && rel.split('/').length <= 3) return true
+  if (name === 'out' && rel.split('/').length <= 3) return true
   return false
 }
 

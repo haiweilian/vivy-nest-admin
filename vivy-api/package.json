@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "version": "0.0.1",
-  "main": "./lib/index.js",
-  "types": "./lib/index.d.ts",
+  "main": "./out/index.js",
+  "types": "./out/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json"
   },
